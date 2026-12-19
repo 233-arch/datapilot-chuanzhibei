@@ -41,6 +41,8 @@ function answerShape(question: string): AnswerShape | undefined {
   const text = question.normalize("NFKC");
   if (/(?:电话号码|手机号|联系电话).{0,8}(?:是多少|是什么|后[几一二三四五六七八九十\d]位)|电话.{0,12}(?:哪个|什么)(?:具体)?号码/u.test(text)) return "phone";
   if (/(?:几|多少)(?:厘米|毫米|公里|米)(?![饭粉线])|哪(?:一)?条边.{0,8}(?:长|尺寸|大小)/u.test(text)) return "length";
+  // A stated measurement or distance threshold also needs a literal measurement in the evidence.
+  if (/(?:距离|长度|尺寸|直径|半径|超出|超过|以内|以外|以上|以下)/u.test(text) && valuePatterns.length.test(text)) return "length";
   if (/(?:罚|赔偿|交|收费|费用|收取|超过|少于|至少|最多).{0,4}多少(?:钱|块|元)/u.test(text)) return "money";
   if (/(?:几|多少)\s*(?:次|人次)/u.test(text)) return "count";
   if (/怎么算|怎么量化|怎么计算|如何计算|计算方式|计算方法/u.test(text)) return "formula";
@@ -77,7 +79,7 @@ function typedEvidence<T extends Snippet>(question: string, passages: T[], shape
 
 export function filterLiteralKnowledgeHits<T extends Snippet>(question: string, hits: T[]): T[] {
   const shape = answerShape(question);
-  return shape === "money" || shape === "phone" ? typedEvidence(question, hits, shape) : hits;
+  return shape === "money" || shape === "phone" || shape === "length" ? typedEvidence(question, hits, shape) : hits;
 }
 
 export function rankSemanticPassages(passages: readonly { id: string }[], vectors: number[][], query: number[]): SemanticMatch[] {
