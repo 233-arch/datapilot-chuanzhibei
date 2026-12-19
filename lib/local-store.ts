@@ -1,16 +1,18 @@
 import { libraryItem, snapshotFields, updateLibraryIndex, type LibraryItem, type WorkspaceSnapshot } from "./workspace-snapshot";
+import { datasetDigest } from "./content-digest";
+import type { Dataset } from "./data-engine";
 const DB = "datapilot-local-v1", INDEX = "library-index";
 const copyKey = (id: string) => `dataset-copy:${id}`;
 type Stored = Omit<WorkspaceSnapshot, "dataset"> & { format: 2; datasetKey: string; revision: string };
 let revision: string | undefined;
 let queue: Promise<unknown> = Promise.resolve();
-const payloadKeys = new WeakMap<object, Promise<string>>();
+const payloadKeys = new WeakMap<Dataset, Promise<string>>();
 const transactionFailures = new WeakMap<IDBTransaction, unknown>();
 export class StorageConflictError extends Error {
   constructor() { super("另一个标签页已保存新的工作。当前修改仍在此页，请先导出项目备份，再载入另一页的版本。"); this.name = "StorageConflictError"; }
 }
 function serial<T>(operation: () => Promise<T>): Promise<T> { const result = queue.then(operation, operation); queue = result.catch(() => undefined); return result; }
-async function database(): Promise<IDBDatabase> {
+export async function openWorkspaceDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB, 1);
     request.onupgradeneeded = () => request.result.createObjectStore("workspace");
@@ -20,10 +22,26 @@ async function database(): Promise<IDBDatabase> {
   });
 }
 const storedRevision = (value: unknown): string => (value as Stored)?.revision || "legacy";
+export function rememberDatasetDigest(dataset: Dataset, digest: string) {
+  payloadKeys.set(dataset, Promise.resolve("data:" + digest));
+}
+export function knownDatasetKey(dataset: Dataset) {
+  return payloadKeys.get(dataset);
+}
+export async function readDatasetPayload(key: string): Promise<Dataset | undefined> {
+  const db = await openWorkspaceDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction("workspace").objectStore("workspace").get(key);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  } finally { db.close(); }
+}
 async function dataKey(value: WorkspaceSnapshot): Promise<string> {
   let pending = payloadKeys.get(value.dataset);
   if (!pending) {
-    pending = crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value.dataset))).then(bytes => "data:" + Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join(""));
+    pending = datasetDigest(value.dataset).then(digest => "data:" + digest);
     payloadKeys.set(value.dataset, pending);
   }
   return pending;
@@ -36,7 +54,7 @@ function putSnapshot(store: IDBObjectStore, key: string, value: WorkspaceSnapsho
 }
 async function read(key: string): Promise<WorkspaceSnapshot | null> {
   await queue;
-  const db = await database();
+  const db = await openWorkspaceDatabase();
   try {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction("workspace"), store = tx.objectStore("workspace");
@@ -50,6 +68,7 @@ async function read(key: string): Promise<WorkspaceSnapshot | null> {
         payload.onsuccess = () => {
           if (!payload.result) { failure = new Error("项目数据不完整，已有记录不会被覆盖。请恢复项目备份。"); return; }
           const { format, datasetKey, revision: _revision, ...state } = raw;
+          payloadKeys.set(payload.result, Promise.resolve(datasetKey));
           value = { ...state, dataset: payload.result };
         };
       };
@@ -69,7 +88,7 @@ function validIndex(value: unknown): LibraryItem[] {
   return value;
 }
 export async function listLibrary(): Promise<LibraryItem[]> {
-  await queue; const db = await database();
+  await queue; const db = await openWorkspaceDatabase();
   try { return await new Promise((resolve, reject) => {
     const request = db.transaction("workspace").objectStore("workspace").get(INDEX);
     request.onsuccess = () => { try { resolve(validIndex(request.result).sort((a,b) => b.savedAt.localeCompare(a.savedAt))); } catch (error) { reject(error); } };
@@ -93,7 +112,7 @@ function prunePayloads(store: IDBObjectStore, items: LibraryItem[]) {
 function mutate(change: (store: IDBObjectStore, items: LibraryItem[], nextRevision: string, currentDataKey?: string) => void, updatesCurrent: boolean, prepare?: () => Promise<void>): Promise<void> {
   return serial(async () => {
     await prepare?.();
-    const db = await database(); const nextRevision = crypto.randomUUID();
+    const db = await openWorkspaceDatabase(); const nextRevision = crypto.randomUUID();
     try { await new Promise<void>((resolve, reject) => {
       const tx = db.transaction("workspace", "readwrite"), store = tx.objectStore("workspace"); let failure: unknown;
       const current = store.get("current");

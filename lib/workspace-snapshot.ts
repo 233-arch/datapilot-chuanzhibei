@@ -3,8 +3,9 @@ import { type Dictionary, validateDictionary, enrichProfile } from "./workspace-
 import { type PinnedInsight } from "./exploration";
 import { type JourneyState, restoreJourney } from "./copilot";
 import { type WorkspaceTools, restoreTools } from "./workspace-tools";
-import { type WorkspaceTab } from "./workspace-navigation";
+import { workspacePages, type WorkspaceTab } from "./workspace-navigation";
 import { restoreDraft, type ReportDraft } from "./report-draft";
+import { validateQualityRevision } from "./quality-audit";
 
 export type WorkspaceEntry = {
   id: string; question: string; plan: Plan; result: AnalysisResult;
@@ -48,6 +49,10 @@ export function validateStoredDataset(value: unknown): Dataset {
       const cell = row[c];
       return cell !== null && typeof cell !== "string" && !(typeof cell === "number" && Number.isFinite(cell));
     }))) throw new Error("这份本机副本的数据不完整，无法打开。当前工作保持不变。");
+  const sources = d.batchSourceColumns;
+  if (sources !== undefined && (!Array.isArray(sources) || sources.length !== 2 || sources[0] === sources[1] ||
+    d.columns.length <= 2 || !sources.every(column => d.columns.includes(column)))) throw new Error("本机副本的批次来源字段不完整。");
+  validateQualityRevision(d);
   return d;
 }
 export function restoreSnapshot(value: Partial<WorkspaceSnapshot>, profile: Profile): WorkspaceSnapshot {
@@ -70,8 +75,8 @@ export function restoreSnapshot(value: Partial<WorkspaceSnapshot>, profile: Prof
         origin: entry.origin }];
     } catch { return []; }
   });
-  const tabs: WorkspaceTab[] = ["overview", "charts", "preview", "quality", "lab", "diagnostics", "intelligence"];
   return { dataset, dictionary, filters, plan, entries, pins,
     journey: restoreJourney(value.journey, dataset.id, profile), tools: restoreTools(value.tools, dataset, profile),
-    tab: tabs.includes(value.tab!) ? value.tab! : "overview", reportDraft: restoreDraft(value.reportDraft) };
+    tab: workspacePages.some(page => page.id !== "datasets" && page.id !== "reports" && page.id === value.tab) ? value.tab! : "overview",
+    reportDraft: restoreDraft(value.reportDraft) };
 }

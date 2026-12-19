@@ -1,15 +1,27 @@
+import { readFileSync } from "node:fs";
 import vinext from "vinext";
 import { defineConfig } from "vite";
-import hostingConfig from "./.openai/hosting.json";
 import { readExecutionProfile } from "./scripts/execution-profile.mjs";
 import { configureToolEnvironment } from "./scripts/tool-environment.mjs";
+import { prepareOcrAssets } from "./scripts/prepare-ocr-assets.mjs";
+import { prepareSemanticAssets } from "./scripts/prepare-semantic-assets.mjs";
+import { prepareSqlAssets } from "./scripts/prepare-sql-assets.mjs";
 import { sites } from "./scripts/vite/sites-vite-plugin";
 import { connectorPreview } from "./scripts/vite/connector-preview-plugin.mjs";
 
 const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
   "00000000-0000-4000-8000-000000000000";
 
-const { d1, r2 } = hostingConfig;
+function readHostingBindings(): { d1?: string | null; r2?: string | null } {
+  try {
+    return JSON.parse(readFileSync(".openai/hosting.json", "utf8"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw error;
+  }
+}
+
+const { d1, r2 } = readHostingBindings();
 
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
@@ -39,6 +51,9 @@ const localBindingConfig = {
 
 export default defineConfig(async ({ command }) => {
   configureToolEnvironment(process.cwd());
+  prepareOcrAssets();
+  await prepareSemanticAssets();
+  await prepareSqlAssets();
 
   // Wrangler snapshots its log path while the Cloudflare plugin is imported.
   const { cloudflare } = await import("@cloudflare/vite-plugin");

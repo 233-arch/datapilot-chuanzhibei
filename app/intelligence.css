@@ -51,6 +51,75 @@
   padding: 0;
   min-width: 0;
 }
+.group-review-fields {
+  display: grid;
+  gap: 10px;
+}
+.group-review-field {
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+  background: var(--white);
+  overflow-wrap: anywhere;
+}
+.group-review-field p,
+.group-review-scope {
+  margin: 7px 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.group-review-field .intelligence-label {
+  margin: 0 0 10px;
+}
+.group-review-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font: inherit;
+}
+.group-review-definition {
+  color: var(--muted);
+}
+.group-review-semantic {
+  margin: 12px 0;
+}
+.group-semantic-suggestion {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 8px 11px;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+.group-semantic-suggestion p {
+  flex: 1 1 180px;
+}
+.group-semantic-suggestion .button,
+.group-review-semantic .button {
+  min-height: 44px;
+}
+.group-review-remember {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 44px;
+  padding-top: 10px;
+  font-size: 14px;
+  line-height: 1.55;
+  cursor: pointer;
+}
+.group-review-remember input {
+  flex: none;
+}
 .workflow-dimensions {
   display: flex;
   align-items: center;
@@ -266,6 +335,49 @@
   padding-top: 12px;
   margin-top: 20px;
 }
+.knowledge-scope { margin-bottom: 12px; }
+.knowledge-scope select { width: min(100%, 540px); padding: 9px 12px; font: inherit; border: 1px solid #d3e2d9; border-radius: 8px; background: #fff; }
+.retrieved-snippet .knowledge-match { color: #42674d; }
+.knowledge-question-example { margin-block: 5px 8px; min-height: 34px; font-size: 14px; }
+.semantic-results > .diagnostic-note { margin-block: 8px; }
+.knowledge-approve { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; font-size: 14px; }
+.knowledge-approve input { width: 17px; height: 17px; flex: none; accent-color: var(--green); }
+.knowledge-claim { display: grid; gap: 8px; padding-block: 10px; }
+.knowledge-claim + .knowledge-claim { border-top: 1px solid var(--line); }
+.knowledge-claim > p { margin: 0; font-size: 15px; font-weight: 600; }
+.knowledge-claim blockquote small { display: block; color: var(--muted); font-size: 14px; }
+.knowledge-refund-review .diagnostic-heading {
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-bottom: 8px;
+}
+.knowledge-refund-review .diagnostic-heading h3 { margin: 0; font-size: 18px; }
+.knowledge-source mark { color: #2a271c; background: #f8eab3; }
+.knowledge-source-values { display: grid; gap: 7px; margin-top: 13px; font-size: 14px; }
+.knowledge-source-values ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.knowledge-source-values li { padding: 2px 9px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-ink); }
+.knowledge-statement-check { margin-top: 14px; padding: 10px 13px; background: var(--white); border: 1px solid var(--line); border-radius: 9px; }
+.knowledge-statement-check summary { cursor: pointer; color: var(--accent-ink); font-size: 15px; font-weight: 630; }
+.knowledge-statement-check form { display: grid; gap: 8px; margin-top: 10px; }
+.knowledge-statement-check button { justify-self: start; min-height: 42px; }
+.knowledge-statement-result { margin-top: 12px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-soft); font-size: 14px; }
+.knowledge-statement-result blockquote { margin-top: 5px; color: var(--muted); }
+.knowledge-revisions { display: grid; gap: 10px; margin: 16px 0; }
+.knowledge-revisions .diagnostic-heading { margin: 0; align-items: start; }
+.knowledge-revisions h3 { margin: 0; font-size: 18px; }
+.knowledge-revision { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
+.knowledge-revision > summary { min-height: 44px; padding: 11px 14px; cursor: pointer; }
+.knowledge-revision > summary > span { margin-left: 9px; color: var(--muted); }
+.knowledge-revision-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 12px 12px; }
+.knowledge-revision-pair article { display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); overflow-wrap: anywhere; }
+.knowledge-revision-pair article > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; align-items: baseline; }
+.knowledge-revision-pair article span { color: var(--accent-ink); font-weight: 650; }
+.knowledge-revision-pair small { color: var(--muted); font-size: 14px; }
+.knowledge-revision-pair blockquote { margin: 0; font-size: 15px; white-space: pre-wrap; }
+.knowledge-revision-pair button { justify-self: start; min-height: 40px; text-align: left; }
+@media (max-width: 650px) {
+  .knowledge-revision-pair { grid-template-columns: 1fr; }
+}
 .knowledge-answer {
   border: 1px solid #d5e6d8;
   background: #fbfdf9;
@@ -436,3 +548,102 @@
     display: none;
   }
 }
+.knowledge-questions {
+  display: grid;
+  gap: 8px;
+  margin-block: 10px 12px;
+}
+.knowledge-questions-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 12px; }
+.knowledge-questions-heading span { color: var(--muted); font-size: 14px; }
+.knowledge-questions ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.knowledge-questions button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.knowledge-questions button[aria-pressed=true] {
+  border-color: var(--green);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 650;
+}
+.knowledge-questions button small { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.knowledge-source a { color: var(--accent-ink); text-underline-offset: 3px; }
+.workflow-follow-up {
+  display: grid;
+  gap: 8px;
+  margin-block: 18px;
+  padding-block-start: 14px;
+  border-top: 1px solid var(--line);
+}
+.workflow-follow-up-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+.workflow-follow-up-input input {
+  flex: 1 1 260px;
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 16px;
+}
+.workflow-follow-up p { margin: 0; }
+.workflow-outcome {
+  min-width: 0;
+  padding: clamp(14px, 3vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.workflow-outcome > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 15px;
+}
+.workflow-outcome h3 { margin: 0 0 4px; font-size: 16px; color: var(--accent-ink); }
+.workflow-outcome header p { margin: 0; font-size: clamp(18px, 3vw, 25px); font-weight: 700; overflow-wrap: anywhere; }
+.workflow-outcome-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.workflow-outcome-groups:empty { display: none; }
+.workflow-outcome-groups .workflow-fact {
+  height: 100%;
+  margin: 0;
+  padding: 12px;
+  background: var(--white);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.workflow-outcome-groups .workflow-fact:hover { border-color: var(--accent-ink); }
+.workflow-outcome-groups .workflow-fact strong.decline { color: #994523; }
+.workflow-calculation { margin-block: 10px; font-size: 14px; line-height: 1.7; }
+.workflow-calculation summary { color: var(--accent-ink); cursor: pointer; }
+.workflow-calculation li { overflow-wrap: anywhere; }

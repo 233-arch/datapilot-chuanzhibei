@@ -1,0 +1,31 @@
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
+import { transpileModule, ScriptTarget, ModuleKind } from "typescript";
+import writeXlsx from "write-excel-file/node";
+import readXlsx from "read-excel-file/node";
+const out = resolve("work/excel-export-test");
+mkdirSync(out,{recursive:true});
+for (const name of ["data-engine","excel-export"]) {
+  const source = readFileSync("lib/"+name+".ts","utf8");
+  const compiled = transpileModule(source,{compilerOptions:{target:ScriptTarget.ES2022,module:ModuleKind.ES2022}}).outputText.replace(/(['"])\.\/data-engine\1/g,'"./data-engine.mjs"');
+  writeFileSync(resolve(out,name+".mjs"),compiled);
+}
+const { excelRows, excelCell } = await import(pathToFileURL(resolve(out,"excel-export.mjs")));
+const cols=["编号","流水号","金额","日期","备注"];
+const rows=[["0007","9007199254740992","12.50","2026-12-01","=1+1"],["0008","9007199254740993",18.25,"2026-12-02","+SUM(A1:A2)"]];
+const types={编号:"text",流水号:"text",金额:"number",日期:"date",备注:"text"};
+const buffer = await writeXlsx(excelRows(cols,rows,types)).toBuffer();
+const [sheet] = await readXlsx(buffer);
+assert.deepEqual(sheet.data[0],cols);
+assert.deepEqual(sheet.data.slice(1).map(row=>row.slice(0,3)),[["0007","9007199254740992",12.5],["0008","9007199254740993",18.25]]);
+assert.equal(sheet.data[1][3].toISOString(),"2026-12-01T00:00:00.000Z");
+assert.deepEqual(sheet.data.slice(1).map(row=>row[4]),["=1+1","+SUM(A1:A2)"]);
+console.log("PASS XLSX round trip preserves identifier strings, numeric amounts, calendar dates and formula-like text");
+assert.equal(excelCell("1234567890123456","number").type,String);
+assert.equal(excelCell("9.007199254740993e15","number").type,String);
+assert.equal(excelCell("0007","number").type,String);
+assert.equal(excelCell("invalid","number").value,"invalid");
+assert.throws(()=>excelCell("a".repeat(32768),"text"),/Excel/);
+console.log("PASS XLSX export rejects oversized text and retains precision-sensitive or invalid cells");

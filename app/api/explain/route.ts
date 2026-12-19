@@ -1,15 +1,15 @@
 import { explanationRequest, explainFacts } from "@/lib/explainer";
-import { requestModelConfig } from "@/lib/model-config";
+import { rejectModelRequest, requestModelConfig } from "@/lib/model-config";
 import { acquireAssistant } from "@/lib/assistant-guard";
 export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const { config, response: configError } = requestModelConfig(request);
-  if (configError) return configError;
+  if (configError) return rejectModelRequest(request, configError, 18000);
   if (!config.key)
-    return Response.json(
+    return rejectModelRequest(request, Response.json(
       { error: "AI 功能需自行接入 API，请在工作空间设置中配置；仍可查看本机计算证据。" },
       { status: 409, headers: { "Cache-Control": "no-store" } },
-    );
+    ), 18000);
   let payload;
   try {
     const text = await request.text();

@@ -9,14 +9,19 @@ for (const name of [
   "data-engine",
   "diagnostics",
   "import-sheet",
+  "quality-audit",
   "explainer",
   "workspace-kit",
   "business-rules",
+  "content-digest",
+  "sql-analysis",
+  "sql-report",
+  "report-markup",
 ]) {
   const code = transpileModule(readFileSync("lib/" + name + ".ts", "utf8"), {
     compilerOptions: { target: ScriptTarget.ES2022, module: ModuleKind.ES2022 },
   })
-    .outputText.replace(/(["'])\.\/(data-engine|diagnostics|business-rules)\1/g, '"./$2.mjs"')
+    .outputText.replace(/(["'])\.\/(data-engine|diagnostics|business-rules|content-digest|sql-analysis|sql-report|report-markup)\1/g, '"./$2.mjs"')
     .replace(/from 'zod'/g, 'from "zod"');
   writeFileSync(path.join(out, name + ".mjs"), code);
 }
@@ -41,6 +46,26 @@ const dataset = e.parseCSV(readFileSync("docs/samples/innovation.csv", "utf8")),
     previous: { start: "2026-01-01", end: "2026-01-31" },
     filters: [],
   };
+await test("Batch append aligns reordered columns, retains lineage, and checks duplicates on business columns", async () => {
+  const { auditQuality, qualityIssueExport } = await import(pathToFileURL(path.join(out, "quality-audit.mjs")));
+  const parts = [
+    { file: "同名.tsv", header: 0, sheet: { sheet: "CSV / TSV", data: [["编号", "金额", "来源文件"], ["007", "10", "手填"]] } },
+    { file: "源表.xlsx", header: 1, sheet: { sheet: "流水", data: [["标题"], ["来源文件", "金额", "编号"], [], ["手填", 10, "007"], [null, 20, "008"]] } },
+  ];
+  const result = i.appendImportSheets(parts, { 金额: "number" });
+  assert.deepEqual(result.columns, ["编号", "金额", "来源文件", "来源文件 2", "来源位置"]);
+  assert.deepEqual(result.rows.map(row => [row.编号, row.金额, row["来源文件 2"], row.来源位置]),
+    [["007", 10, "同名.tsv", "第 1 条记录"], ["007", 10, "源表.xlsx", "流水 · 第 4 行"], ["008", 20, "源表.xlsx", "流水 · 第 5 行"]]);
+  const profile = e.profileDataset(result);
+  assert.equal(profile.duplicates, 1);
+  assert.equal(profile.completeness, 100 * (1 - 1 / 9));
+  assert.equal(auditQuality(result, profile).counts.duplicate, 1);
+  assert.equal(qualityIssueExport(result, profile, { kind: "duplicate" }).rows[0].来源位置, "流水 · 第 4 行");
+  assert.deepEqual(e.cleanDataset(result, { deduplicate: true, trim: false, fillMissing: false }).rows.map(row => row.来源位置), ["第 1 条记录", "流水 · 第 5 行"]);
+  assert.throws(() => i.appendImportSheets([parts[0], { ...parts[1], header: 0 }], {}), /源表.xlsx[\s\S]*无表头/);
+  assert.throws(() => i.appendImportSheets([parts[0], { ...parts[1], sheet: { sheet: "换列", data: [["编号", "单价"], ["010", 25]] }, header: 0 }], {}), /缺少 金额、来源文件；多出 单价/);
+  assert.throws(() => i.validateImportFiles([{ name: "a.csv", size: e.LIMITS.bytes }, { name: "b.xlsx", size: 5 }]), /合计超过/);
+});
 await test("Period totals and all-group contributions reconcile exactly", () => {
   const r = d.comparePeriods(dataset, p, input);
   assert.equal(r.current, 4450);
@@ -176,6 +201,63 @@ await test("Import preview skips a title row and blanks, preserving dates and te
     e.profileDataset(a).fields.find((f) => f.name === "编码").type,
     "text",
   );
+});
+await test("Worker preview keeps all header choices without dropping records or altering values at commit", () => {
+  const longLabel = "测试编码".repeat(75);
+  const wide = {
+    sheet: "明细",
+    data: [
+      ...Array.from({ length: 19 }, () => ["说明"]),
+      ["编码", "销售额"],
+      [longLabel, 1],
+      ...Array.from({ length: 6 }, (_, n) => ["001" + n, n + 2]),
+      ["last", "不详"],
+    ],
+  };
+  const [preview] = i.previewImportSheets([wide]);
+  assert.equal(preview.rowCount, 28);
+  assert.equal(preview.data.length, i.IMPORT_HEADER_CHOICES + i.IMPORT_PREVIEW_ROWS);
+  assert.deepEqual(preview.data[19], ["编码", "销售额"]);
+  assert.equal(preview.data[20][0].length, 120);
+  assert.throws(() => i.importSheet(wide, "test.xlsx", { header: 19, types: { 销售额: "number" } }), /第28行/);
+  const imported = i.importSheet(wide, "test.xlsx", { header: 19, types: { 销售额: "text" } });
+  assert.equal(imported.rows.length, 8);
+  assert.equal(imported.rows[0].编码, longLabel);
+  assert.equal(imported.rows.at(-1).销售额, "不详");
+});
+await test("Automatic import preserves identifier digits and excludes numbers that would lose precision", () => {
+  const large = "9007199254740993";
+  const decimal = "0.123456789012345678";
+  assert.equal(i.parseWorkbookNumber(large), large);
+  assert.equal(i.parseWorkbookNumber("0008"), "0008");
+  assert.equal(i.parseWorkbookNumber("18.25"), 18.25);
+  assert.equal(e.numeric(decimal), null);
+  assert.equal(e.numeric("0.1"), 0.1);
+  assert.equal(e.numeric("1.250000000000000"), 1.25);
+  assert.equal(e.numeric("1e-325"), null);
+  assert.equal(e.numeric("7e309"), null);
+  const fixture = {
+    sheet: "明细",
+    data: [
+      ["订单", "流水", "金额"],
+      ["0007", i.parseWorkbookNumber("9007199254740992"), 12.5],
+      ["0008", i.parseWorkbookNumber(large), 18.25],
+    ],
+  };
+  const result = i.importSheet(fixture, "边界.xlsx", { header: 0, types: {} });
+  const p = e.profileDataset(result);
+  assert.deepEqual(p.fields.map(field => [field.type, field.typeReason]), [["text", "leading-zero"], ["text", "precision"], ["number", undefined]]);
+  assert.equal(p.fields[1].unique, 2);
+  assert.equal(e.executePlan(result, p, { ...e.defaultPlan(p), groupBy: "流水", metric: "金额", aggregate: "sum" })
+    .points.reduce((sum, point) => sum + point.value, 0), 30.75);
+  assert.throws(() => i.importSheet(fixture, "边界.xlsx", { header: 0, types: { 流水: "number" } }), /超出安全数值精度/u);
+  const kept = i.importSheet(fixture, "边界.xlsx", { header: 0, types: { 流水: "number" }, keepInvalid: true });
+  assert.equal(kept.rows[1].流水, large);
+  assert.equal(e.profileDataset(kept).fields[1].invalid, 2);
+  const csv = e.parseCSV("编号,值\n007,-9007199254740993\n008,12.0");
+  assert.equal(e.profileDataset(csv).fields[0].type, "text");
+  assert.equal(e.profileDataset(csv).fields[1].type, "text");
+  assert.match(e.toCSV(csv), /007,-9007199254740993/u);
 });
 await test("Import rejects duplicate headers, missing headers and trailing unlabeled cells", () => {
   for (const data of [

@@ -5,8 +5,8 @@ import { pathToFileURL } from "node:url";
 import path from "node:path";
 const out = path.resolve("work/copilot-tests");
 mkdirSync(out, {recursive:true});
-for (const name of ["data-engine", "copilot", "agent"]) {
-  const source = transpileModule(readFileSync(`lib/${name}.ts`,"utf8"), {compilerOptions:{target:ScriptTarget.ES2022,module:ModuleKind.ES2022}}).outputText.replace(/(["'])\.\/data-engine\1/g, '"./data-engine.mjs"');
+for (const name of ["data-engine", "copilot", "model-tool", "agent"]) {
+  const source = transpileModule(readFileSync(`lib/${name}.ts`,"utf8"), {compilerOptions:{target:ScriptTarget.ES2022,module:ModuleKind.ES2022}}).outputText.replace(/(["'])\.\/(data-engine|model-tool)\1/g, '"./$2.mjs"');
   writeFileSync(path.join(out,`${name}.mjs`),source);
 }
 const e = await import(pathToFileURL(path.join(out,"data-engine.mjs")));

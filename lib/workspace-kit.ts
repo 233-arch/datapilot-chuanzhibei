@@ -11,15 +11,20 @@ import {
 } from "./data-engine";
 import { type PinnedInsight } from "./exploration";
 import { ruleReportHTML, type BusinessRule } from "./business-rules";
+import { sqlEvidenceHtml, type SqlEvidence } from "./sql-report";
+import { CHART_VERIFICATION_META, escapeHtml } from "./report-markup";
+import type { ChartProof } from "./report-proof";
+const fieldAliasSchema = z.string().trim().min(1).max(40);
 export const definitionSchema = z
   .object({
     description: z.string().max(300),
-    aliases: z.array(z.string().trim().min(1).max(40)).max(8),
+    aliases: z.array(fieldAliasSchema).max(8),
     unit: z.string().max(20),
   })
   .strict();
 export type FieldDefinition = z.infer<typeof definitionSchema>;
 export type Dictionary = Record<string, FieldDefinition>;
+export type FieldAlias = { field: string; alias: string };
 export function validateDictionary(
   value: unknown,
   columns: string[],
@@ -44,6 +49,27 @@ export function validateDictionary(
       used.set(key, name);
     }
   return parsed;
+}
+
+export function addFieldAliases(dictionary: Dictionary, columns: string[], additions: FieldAlias[]): Dictionary {
+  const next = validateDictionary(dictionary, columns);
+  const key = (value: string) => value.normalize("NFKC").trim().toLowerCase();
+  for (const { field, alias: text } of additions) {
+    if (!columns.includes(field) || ["__proto__", "constructor", "prototype"].includes(field)) {
+      throw new Error(`当前数据集没有可配置的字段「${field}」。`);
+    }
+    const alias = fieldAliasSchema.parse(text);
+    const owners = columns.filter(name => [name, ...(next[name]?.aliases ?? [])].some(existing => key(existing) === key(alias)));
+    const conflicts = owners.filter(owner => owner !== field);
+    if (conflicts.length) {
+      throw new Error(`「${alias}」已对应字段「${conflicts.join("、")}」。请在字段字典中核对，或取消保存该别名。`);
+    }
+    if (owners.includes(field)) continue;
+    const definition = next[field] ?? { description: "", aliases: [], unit: "" };
+    if (definition.aliases.length >= 8) throw new Error(`字段「${field}」已有 8 个别名。请先在字段字典中调整，或取消保存该别名。`);
+    next[field] = { ...definition, aliases: [...definition.aliases, alias] };
+  }
+  return validateDictionary(next, columns);
 }
 export function enrichProfile(
   profile: Profile,
@@ -213,14 +239,6 @@ export async function importRecipe(
     dictionary: validateDictionary(parsed.dictionary, dataset.columns),
   };
 }
-const escapeHtml = (value: unknown) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ]!,
-  );
 const filterLabels = {
   eq: "等于",
   contains: "包含",
@@ -237,14 +255,21 @@ export function reportHTML(
   analyses: { plan: Plan; note?: string; mode?: string }[],
   dictionary: Dictionary,
   rules: BusinessRule[] = [],
-  meta?: { title: string; version: string; review: string },
+  meta?: { title: string; version: string; review: string; chartReference?: (plan: Plan) => string },
+  sqlEvidence: SqlEvidence[] = [],
 ): string {
   const e = escapeHtml;
+  const charts: ChartProof[] = [];
   const sections = analyses
     .slice(0, 30)
     .map(({ plan, note, mode }, index) => {
       const result = executePlan(dataset, profile, plan);
       const max = Math.max(1, ...result.points.map((p) => Math.abs(p.value)));
+      const reference = meta?.chartReference?.(plan);
+      if (reference && !charts.some(chart => chart.reference === reference) && result.points.every(point => Number.isFinite(point.value))) {
+        charts.push({ reference, title: plan.title, aggregate: plan.aggregate, sort: plan.sort, limit: plan.limit,
+          matchedRows: result.matchedRows, validRows: result.validRows, points: result.points });
+      }
       const graph = result.points
         .map(
           (p, i) =>
@@ -255,10 +280,14 @@ export function reportHTML(
         filtersForPlan(plan)
           .map((f) => `${f.field} ${filterLabels[f.operator]} ${f.value}`)
           .join(" 且 ") || "全部记录",
-      )}<br>匹配 ${result.matchedRows} 条 / 有效 ${result.validRows} 条 / 排除 ${result.excluded} 条 · 单位：${e(result.unit || "未指定")}</p>${result.points.length ? `<svg role="img" aria-label="${e(plan.title)}" viewBox="0 0 680 ${result.points.length * 31 + 12}" xmlns="http://www.w3.org/2000/svg">${graph}</svg><p class="hint">条形长度表示绝对值，数值标签保留正负号；负值用棕色标记。图表仅展示当前 Top N。</p>` : ""}<table><thead><tr><th>${e(plan.groupBy)}</th><th>${e(plan.aggregate === "count" ? "记录数" : plan.metric)}</th><th>有效记录</th></tr></thead><tbody>${result.points.map((p) => `<tr><td>${e(p.name)}</td><td>${e(p.value.toLocaleString("zh-CN", { maximumFractionDigits: 4 }))}</td><td>${p.count}</td></tr>`).join("")}</tbody></table><details><summary>查看计算口径（示意 SQL）</summary><pre>${e(result.sql)}</pre></details></section>`;
+      )}<br>匹配 ${result.matchedRows} 条 / 有效 ${result.validRows} 条 / 排除 ${result.excluded} 条 · 单位：${e(result.unit || "未指定")}${reference ? `<br><span class="chart-reference">图表核验编号 ${e(reference)}</span>` : ""}</p>${result.points.length ? `<svg role="img" aria-label="${e(plan.title)}" viewBox="0 0 680 ${result.points.length * 31 + 12}" xmlns="http://www.w3.org/2000/svg">${graph}</svg><p class="hint">条形长度表示绝对值，数值标签保留正负号；负值用棕色标记。图表仅展示当前 Top N。</p>` : ""}<table><thead><tr><th>${e(plan.groupBy)}</th><th>${e(plan.aggregate === "count" ? "记录数" : plan.metric)}</th><th>有效记录</th></tr></thead><tbody>${result.points.map((p) => `<tr><td>${e(p.name)}</td><td>${e(p.value.toLocaleString("zh-CN", { maximumFractionDigits: 4 }))}</td><td>${p.count}</td></tr>`).join("")}</tbody></table><details><summary>查看计算口径（示意 SQL）</summary><pre>${e(result.sql)}</pre></details></section>`;
     })
-    .join("");
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><title>${e(meta?.title || dataset.name)} · 数问分析报告</title><style>body{margin:0;background:#f4f7f2;color:#243c32;font:15px/1.8 system-ui,'Microsoft YaHei',sans-serif}main{max-width:900px;margin:40px auto;padding:0 24px}header,section{background:white;padding:30px;border:1px solid #dfe8dc;border-radius:12px;margin:24px 0;overflow-wrap:anywhere}h1{font-size:32px}h2{font-size:22px;color:#0b715f}.eyebrow,.hint{font-size:14px;color:#64796b}.stats{display:flex;gap:30px;flex-wrap:wrap}.stats strong{display:block;font-size:25px}.scope,blockquote{white-space:pre-wrap;background:#f0f6ec;padding:15px;border-radius:6px}svg{width:100%;max-height:950px}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:9px;text-align:left;border-bottom:1px solid #dde6d8}th{background:#eef4e9}pre{white-space:pre-wrap;font-size:12px;background:#f7faf5;padding:16px}footer{font-size:12px;color:#627568;padding:20px 0}@media print{body{background:white}main{margin:0;max-width:none;padding:0}header,section{border-radius:0;break-inside:avoid;padding:18px}details{display:block}details pre{display:block}a{color:inherit}}@page{size:A4;margin:16mm}</style></head><body><main><header><p class="eyebrow">数问 DATAPILOT · 可核验的数据分析</p><h1>${e(meta?.title || dataset.name + " · 分析报告")}</h1>${meta ? `<p class="scope">数据标记：${e(meta.version)} · ${e(meta.review)}</p>` : ""}<p>生成时间：${e(new Date().toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" }))}（北京时间）<br>来源：${dataset.source === "demo" ? "固定种子合成样本" : "用户上传文件"}</p><div class="stats"><div><strong>${profile.rowCount}</strong>原始记录</div><div><strong>${profile.columnCount}</strong>字段</div><div><strong>${profile.completeness.toFixed(2)}%</strong>完整率</div><div><strong>${profile.duplicates}</strong>完全重复</div></div></header>${sections}${
+    .join("") + sqlEvidenceHtml(sqlEvidence, e);
+  const chartManifest = meta?.version && charts.length
+    ? `<meta name="${CHART_VERIFICATION_META}" content="${encodeURIComponent(JSON.stringify({ version: 1, marker: meta.version, charts }))}">` : "";
+  const revision = dataset.qualityRevision;
+  const revisionInfo = revision ? `<p class="scope">数据修正版源自「${e(revision.sourceName)}」，本次修正 ${revision.changes.length} 个单元格。</p>` : "";
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">${chartManifest}<meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><title>${e(meta?.title || dataset.name)} · 数问分析报告</title><style>body{margin:0;background:#f4f7f2;color:#243c32;font:15px/1.8 system-ui,'Microsoft YaHei',sans-serif}main{max-width:900px;margin:40px auto;padding:0 24px}header,section{background:white;padding:30px;border:1px solid #dfe8dc;border-radius:12px;margin:24px 0;overflow-wrap:anywhere}h1{font-size:32px}h2{font-size:22px;color:#0b715f}.eyebrow,.hint{font-size:14px;color:#64796b}.stats{display:flex;gap:30px;flex-wrap:wrap}.stats strong{display:block;font-size:25px}.scope,blockquote{white-space:pre-wrap;background:#f0f6ec;padding:15px;border-radius:6px}svg{width:100%;max-height:950px}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:9px;text-align:left;border-bottom:1px solid #dde6d8}th{background:#eef4e9}pre{white-space:pre-wrap;font-size:12px;background:#f7faf5;padding:16px}footer{font-size:12px;color:#627568;padding:20px 0}@media print{body{background:white}main{margin:0;max-width:none;padding:0}header,section{border-radius:0;break-inside:avoid;padding:18px}details{display:block}details pre{display:block}a{color:inherit}}@page{size:A4;margin:16mm}</style></head><body><main><header><p class="eyebrow">数问 DATAPILOT · 可核验的数据分析</p><h1>${e(meta?.title || dataset.name + " · 分析报告")}</h1>${meta ? `<p class="scope">数据标记：${e(meta.version)} · ${e(meta.review)}</p>` : ""}<p>生成时间：${e(new Date().toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" }))}（北京时间）<br>来源：${dataset.source === "demo" ? "固定种子合成样本" : "用户上传文件"}</p>${revisionInfo}<div class="stats"><div><strong>${profile.rowCount}</strong>原始记录</div><div><strong>${profile.columnCount}</strong>字段</div><div><strong>${profile.completeness.toFixed(2)}%</strong>完整率</div><div><strong>${profile.duplicates}</strong>完全重复</div></div></header>${sections}${
     Object.keys(dictionary).length
       ? `<section><h2>字段字典</h2><table><tr><th>字段</th><th>含义 / 别名</th><th>单位</th></tr>${Object.entries(
           dictionary,

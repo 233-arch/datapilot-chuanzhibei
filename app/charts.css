@@ -19,6 +19,8 @@
 .viz-canvas { min-width: 0; padding: 0 14px 10px 2px; }
 .viz-plot { width: 100%; height: 320px; min-width: 0; position: relative; }
 .viz-compact .viz-plot { height: 245px; }
+.chart-loading { min-height: 320px; display: flex; align-items: center; justify-content: center; gap: 9px; color: #536f60; font-size: .875rem; }
+.chart-loading.compact { min-height: 245px; }
 .viz-plot .recharts-surface { overflow: visible; }
 .viz-plot .recharts-surface:focus-visible { outline: 2px solid #258967; outline-offset: 3px; border-radius: 10px; }
 .viz-plot .recharts-cartesian-axis-tick-value { font-variant-numeric: tabular-nums; }

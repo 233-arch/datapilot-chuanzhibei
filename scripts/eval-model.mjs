@@ -4,7 +4,10 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { transpileModule, ScriptTarget, ModuleKind } from "typescript";
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-const out = path.resolve("work/model-eval");
+const reportLabel = process.argv[2];
+if (reportLabel && !/^[a-z0-9-]{1,40}$/.test(reportLabel)) throw new Error("Use a lowercase report label with up to 40 letters, digits or hyphens.");
+const reportFile = `outputs/model-evaluation${reportLabel ? `-${reportLabel}` : ""}.json`;
+const out = path.resolve(`work/model-eval${reportLabel ? `-${reportLabel}` : ""}`);
 mkdirSync(out, { recursive: true });
 mkdirSync("outputs", { recursive: true });
 const config = {
@@ -15,6 +18,7 @@ const config = {
 const sourceFingerprint = createHash("sha256")
   .update(readFileSync("lib/data-engine.ts"))
   .update(readFileSync("lib/agent.ts"))
+  .update(readFileSync("lib/model-tool.ts"))
   .update(readFileSync("scripts/eval-model.mjs"))
   .digest("hex");
 if (!config.key) {
@@ -26,19 +30,19 @@ if (!config.key) {
       "未配置 DATA_MODEL_API_KEY，未调用真实模型；模拟测试不作为真实模型证据。",
   };
   writeFileSync(
-    "outputs/model-evaluation.json",
+    reportFile,
     JSON.stringify(result, null, 2),
   );
   console.log(result.reason);
   process.exitCode = 2;
 } else {
-  for (const name of ["data-engine", "agent"]) {
+  for (const name of ["data-engine", "model-tool", "agent"]) {
     const source = transpileModule(readFileSync(`lib/${name}.ts`, "utf8"), {
       compilerOptions: {
         target: ScriptTarget.ES2022,
         module: ModuleKind.ES2022,
       },
-    }).outputText.replace(/(["'])\.\/data-engine\1/g, '"./data-engine.mjs"');
+    }).outputText.replace(/(["'])\.\/(data-engine|model-tool)\1/g, '"./$2.mjs"');
     writeFileSync(path.join(out, `${name}.mjs`), source);
   }
   const e = await import(pathToFileURL(path.join(out, "data-engine.mjs")));
@@ -180,11 +184,11 @@ if (!config.key) {
     limitations: "固定小样本回归，不能据此宣称通用准确率。未记录密钥与请求头。",
   };
   writeFileSync(
-    "outputs/model-evaluation.json",
+    reportFile,
     JSON.stringify(report, null, 2),
   );
   console.log(
-    `真实模型固定集：${report.passed}/${report.total}；outputs/model-evaluation.json`,
+    `真实模型固定集：${report.passed}/${report.total}；${reportFile}`,
   );
   if (report.status !== "passed") process.exitCode = 1;
 }

@@ -10,6 +10,7 @@ import {
 } from "./workbench";
 import { type KnowledgeDocument, validateDocuments } from "./knowledge";
 import { restoreRules, type BusinessRule } from "./business-rules";
+import { emptyDashboard, restoreDashboard, type DashboardState } from "./dashboard";
 export type WorkspaceTools = {
   datasetId: string;
   diagnostic: DiagnosticState;
@@ -17,6 +18,7 @@ export type WorkspaceTools = {
   documents: KnowledgeDocument[];
   workflow: WorkflowState;
   rules: BusinessRule[];
+  dashboard: DashboardState;
 };
 export function defaultTools(
   dataset: Dataset,
@@ -29,6 +31,7 @@ export function defaultTools(
     documents: [],
     workflow: { question: "", plan: null },
     rules: [],
+    dashboard: emptyDashboard(),
   };
 }
 export function restoreTools(
@@ -71,5 +74,6 @@ export function restoreTools(
     documents,
     workflow: restoreWorkflow(v.workflow, profile),
     rules: restoreRules(v.rules, dataset.columns),
+    dashboard: restoreDashboard(v.dashboard, profile),
   };
 }

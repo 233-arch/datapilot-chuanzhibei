@@ -65,9 +65,11 @@ export function exportRuleIssues(dataset: Dataset, rules: BusinessRule[]): Datas
   if (rules.length > MAX_RULES) throw new Error("规则数量超限");
   const results = rules.map(rule => evaluateRule(dataset, rule, RULE_EXPORT_LIMIT));
   if (results.reduce((sum, result) => sum + result.failed, 0) > RULE_EXPORT_LIMIT) throw new Error("违规项超过 50,000 条，请选择单条规则分批导出");
-  return { ...dataset, id: `${dataset.id}-rules`, name: `${dataset.name.replace(/\.[^.]+$/, "")}_业务规则违规清单.csv`, types: undefined,
-    columns: ["规则", "字段", "条件", "记录序号", "原始值", "违规原因"],
-    rows: results.flatMap(result => result.issues.map(issue => ({ 规则: ruleLabels[result.rule.kind], 字段: result.rule.field, 条件: describeRule(result.rule), 记录序号: issue.row, 原始值: issue.value, 违规原因: issue.reason }))) };
+  const sources = dataset.batchSourceColumns ?? [];
+  return { ...dataset, id: `${dataset.id}-rules`, name: `${dataset.name.replace(/\.[^.]+$/, "")}_业务规则违规清单.csv`, types: undefined, batchSourceColumns: undefined,
+    columns: ["规则", "字段", "条件", "记录序号", "原始值", "违规原因", ...sources],
+    rows: results.flatMap(result => result.issues.map(issue => ({ 规则: ruleLabels[result.rule.kind], 字段: result.rule.field, 条件: describeRule(result.rule), 记录序号: issue.row, 原始值: issue.value, 违规原因: issue.reason,
+      ...Object.fromEntries(sources.map(column => [column, dataset.rows[issue.row - 1][column]])) }))) };
 }
 export function ruleReport(dataset: Dataset, rules: BusinessRule[]): string {
   const safe = (s: string) => s.replace(/\\/g, "\\\\").replace(/[|`<>]/g, c => `&#${c.charCodeAt(0)};`).replace(/[\r\n]/g, " ");

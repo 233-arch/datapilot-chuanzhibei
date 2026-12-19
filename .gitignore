@@ -14,11 +14,15 @@
 /.next/
 /.vinext/
 /out/
+/public/ocr-runtime/
+/public/semantic-runtime/
+/public/sql-runtime/
 next-env.d.ts
 *.tsbuildinfo
 
 # Test output
 /coverage/
+__pycache__/
 
 # Package-manager logs
 npm-debug.log*

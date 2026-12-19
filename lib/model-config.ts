@@ -21,3 +21,29 @@ export function requestModelConfig(request: Request) {
     ) };
   }
 }
+
+export async function rejectModelRequest(request: Request, response: Response, byteLimit = 100000): Promise<Response> {
+  const length = Number(request.headers.get("content-length"));
+  const body = request.body;
+  if (!body || request.bodyUsed || body.locked || !Number.isInteger(length) || length <= 0 || length > byteLimit) return response;
+
+  // Finishing bounded bodies keeps the connection usable after an early rejection.
+  const reader = body.getReader();
+  const cancel = () => { void reader.cancel().catch(() => undefined); };
+  const deadline = setTimeout(cancel, 1000);
+  try {
+    let size = 0;
+    while (size <= byteLimit) {
+      const chunk = await reader.read();
+      if (chunk.done) return response;
+      size += chunk.value.byteLength;
+    }
+    cancel();
+  } catch {
+    // A disconnected sender cannot change the response the route selected.
+  } finally {
+    clearTimeout(deadline);
+    reader.releaseLock();
+  }
+  return response;
+}

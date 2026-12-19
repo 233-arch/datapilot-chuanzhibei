@@ -5,11 +5,11 @@ import { pathToFileURL } from "node:url";
 import path from "node:path";
 const target = path.resolve("work/exploration-tests");
 mkdirSync(target, { recursive: true });
-for (const name of ["data-engine", "agent", "exploration"]) {
+for (const name of ["data-engine", "model-tool", "agent", "exploration"]) {
   let source = transpileModule(readFileSync(`lib/${name}.ts`, "utf8"), {
     compilerOptions: { target: ScriptTarget.ES2022, module: ModuleKind.ES2022 },
   }).outputText;
-  source = source.replace(/(["'])\.\/data-engine\1/g, '"./data-engine.mjs"');
+  source = source.replace(/(["'])\.\/(data-engine|model-tool)\1/g, '"./$2.mjs"');
   writeFileSync(path.join(target, `${name}.mjs`), source);
 }
 const e = await import(

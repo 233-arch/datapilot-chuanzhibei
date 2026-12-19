@@ -31,7 +31,19 @@ jobs:
         run: npm run typecheck
       - name: Deterministic tests
         run: npm test
+      - name: Verify workflow plans, chained adjustments and citations
+        run: npm run eval:workflow-review
+      - name: Verify synthetic campus reconciliation and trial scoring
+        run: npm run eval:campus-trial
+      - name: Verify OCR to analysis and reconciliation against synthetic receipts
+        run: npm run eval:local-ocr
+      - name: Verify local semantic retrieval and refusal thresholds
+        run: npm run eval:semantic -- --assert
       - name: Repository verification regression tests
         run: npm run test:repository
       - name: Production build
         run: npm run build
+      - name: Verify production routes and shipped browser assets
+        run: npm run verify:production
+      - name: Verify home does not preload charts or inference assets
+        run: npm run eval:web-entry -- --assert-split

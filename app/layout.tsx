@@ -18,6 +18,10 @@ import "./dataset-library.css";
 import "./product-workflows.css";
 import "./product-theme.css";
 import "./product-patterns.css";
+import "./image-import.css";
+import "./reconciliation.css";
+import "./dashboard.css";
+import "./sql-workbench.css";
 
 export const metadata: Metadata = {
   title: "数问 DataPilot · 让数据回答问题",

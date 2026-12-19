@@ -1,8 +1,10 @@
 "use client";
-import { Activity, ArrowRight, BarChart3, Clock3, Database, FileText, FlaskConical, LayoutDashboard, ShieldCheck, Sparkles, Table2 } from "lucide-react";
+import { Activity, ArrowRight, BarChart3, Clock3, Code2, Database, FileText, FlaskConical, GitCompareArrows, LayoutDashboard, ShieldCheck, Sparkles, Table2 } from "lucide-react";
 import type { ReactNode } from "react";
-import { nextPages, workspacePages, type WorkspacePage } from "@/lib/workspace-navigation";
-const icons = { overview: LayoutDashboard, datasets: Database, preview: Table2, quality: ShieldCheck, charts: BarChart3, diagnostics: Activity, intelligence: Sparkles, lab: FlaskConical, reports: FileText };
+import { nextPages, RECEIPT_DEMO_HASH, workspacePages, type WorkspacePage } from "@/lib/workspace-navigation";
+import type { WorkflowPlan } from "@/lib/workbench";
+const icons = { overview: LayoutDashboard, datasets: Database, preview: Table2, quality: ShieldCheck, reconcile: GitCompareArrows, charts: BarChart3, dashboard: LayoutDashboard, sql: Code2, diagnostics: Activity, intelligence: Sparkles, lab: FlaskConical, reports: FileText };
+const toolPages = ["preview", "quality", "reconcile", "charts", "dashboard", "sql", "diagnostics", "intelligence", "lab"] as const;
 export function PageNavigation({ current, onNavigate }: { current: WorkspacePage; onNavigate: (page: WorkspacePage) => void }) {
   return <nav className="page-navigation" aria-label="主导航">{workspacePages.map((page, index) => {
     const Icon = icons[page.id];
@@ -15,14 +17,25 @@ export function PageNavigation({ current, onNavigate }: { current: WorkspacePage
 export function PageSwitcher({ current, onNavigate }: { current: WorkspacePage; onNavigate: (page: WorkspacePage) => void }) {
   return <label className="mobile-page-switcher">切换页面<select aria-label="切换页面" value={current} onChange={event => onNavigate(event.target.value as WorkspacePage)}>{workspacePages.map(page => <option key={page.id} value={page.id}>{page.title}</option>)}</select></label>;
 }
-export function WorkspaceHome({ onNavigate, rows, issues, analyses, recent, templates, collection }: { onNavigate: (page: WorkspacePage) => void; rows: number; issues: number; analyses: number; recent: WorkspacePage[]; templates: ReactNode; collection: ReactNode }) {
+export function ReceiptDemoLink() {
+  return <a className="home-receipt-demo" href={RECEIPT_DEMO_HASH} aria-labelledby="home-receipt-title" aria-describedby="home-receipt-description">
+    <span className="home-receipt-icon"><ShieldCheck size={22} aria-hidden="true" /></span>
+    <span><strong id="home-receipt-title">体验校园报销核验</strong><span id="home-receipt-description" className="home-receipt-description">用合成票据核对差额、查看原图并复验修正结果。</span></span>
+    <ArrowRight size={18} aria-hidden="true" />
+  </a>;
+}
+export function WorkspaceHome({ onNavigate, rows, issues, analyses, recent, templates, collection, diagnosticPlan }: { onNavigate: (page: WorkspacePage) => void; rows: number; issues: number; analyses: number; recent: WorkspacePage[]; templates: ReactNode; collection: ReactNode; diagnosticPlan: WorkflowPlan | null }) {
   const last = workspacePages.find(page => page.id === recent[0]);
+  const resumePage = diagnosticPlan ? "intelligence" : last?.id;
+  const recentLinks = recent.filter(id => id !== resumePage);
   return <section className="workspace-home" aria-label="分析工作区">
-    {last && <section className="home-resume" aria-label="继续上次任务"><span className="home-resume-icon"><Clock3 size={24} /></span><div className="home-resume-copy"><span>继续上次任务</span><h2>{last.title}</h2></div><button className="button primary" onClick={() => onNavigate(last.id)}>继续{last.title}<ArrowRight size={17} /></button>
-      {recent.length > 1 && <nav aria-label="最近访问" className="home-recent"><span>最近访问</span>{recent.slice(1).map(id => { const item = workspacePages.find(page => page.id === id)!; return <button key={id} onClick={() => onNavigate(id)}>{item.title}<ArrowRight size={14} /></button>; })}</nav>}
+    {resumePage && <section className="home-resume" aria-label="继续上次任务"><span className="home-resume-icon"><Clock3 size={24} /></span><div className="home-resume-copy"><span>{diagnosticPlan ? "已保存的诊断口径" : "继续上次任务"}</span><h2>{diagnosticPlan?.title ?? last?.title}</h2>
+      {diagnosticPlan && <p>{diagnosticPlan.current.start} 至 {diagnosticPlan.current.end} · {diagnosticPlan.dimensions.join("、")}</p>}</div>
+      <button className="button primary" onClick={() => onNavigate(resumePage)}>{diagnosticPlan ? "继续多步骤诊断" : `继续${last?.title}`}<ArrowRight size={17} /></button>
+      {!!recentLinks.length && <nav aria-label="最近访问" className="home-recent"><span>最近访问</span>{recentLinks.map(id => { const item = workspacePages.find(page => page.id === id)!; return <button key={id} onClick={() => onNavigate(id)}>{item.title}<ArrowRight size={14} /></button>; })}</nav>}
     </section>}
-    <div className="home-workflow-grid"><div className="home-collection-column">{collection}<details className="home-tools"><summary><LayoutDashboard size={17} />全部分析工具<span>6 个工作模块</span><ArrowRight size={16} /></summary><div className="home-directory"><div className="home-section-heading"><div><h2 id="home-task-heading">分析工作流</h2><p>从核对数据到输出结论，每一步都可追溯。</p></div><span className="home-section-count">6 个工作模块</span></div>
-    <div className="home-task-grid">{(["preview", "quality", "charts", "diagnostics", "intelligence", "lab"] as const).map(id => { const page = workspacePages.find(p => p.id === id)!; const Icon = icons[id]; return <button key={id} onClick={() => onNavigate(id)} className={`home-task-card task-${id}`}><span className="home-task-icon"><Icon size={23} /></span><span className="home-task-copy"><strong>{page.title}</strong><span>{page.description}</span></span><span className="home-task-link">{id === "preview" ? `${rows.toLocaleString()} 条可查看` : id === "quality" ? issues ? `${issues} 项问题待核对` : "查看质量证据" : "进入页面"}<ArrowRight size={17} /></span></button>; })}</div></div></details></div><aside className="home-template-column" aria-label="场景模板与报告">{templates}
+    <div className="home-workflow-grid"><div className="home-collection-column">{collection}<details className="home-tools"><summary><LayoutDashboard size={17} />全部分析工具<span>{toolPages.length} 个工作模块</span><ArrowRight size={16} /></summary><div className="home-directory"><div className="home-section-heading"><div><h2 id="home-task-heading">分析工作流</h2><p>从核对数据到输出结论，每一步都可追溯。</p></div></div>
+    <div className="home-task-grid">{toolPages.map(id => { const page = workspacePages.find(p => p.id === id)!; const Icon = icons[id]; return <button key={id} onClick={() => onNavigate(id)} className={`home-task-card task-${id}`}><span className="home-task-icon"><Icon size={23} /></span><span className="home-task-copy"><strong>{page.title}</strong><span>{page.description}</span></span><span className="home-task-link">{id === "preview" ? `${rows.toLocaleString()} 条可查看` : id === "quality" ? issues ? `${issues} 项问题待核对` : "查看质量证据" : "进入页面"}<ArrowRight size={17} /></span></button>; })}</div></div></details></div><aside className="home-template-column" aria-label="场景模板与报告">{templates}
     <div className="home-report-card"><FileText size={25} /><div><h3>报告交付</h3><p>{analyses ? `已有 ${analyses} 项分析可用于报告，继续核对并导出成果。` : "完成分析后，在报告页集中整理结果与计算依据。"}</p></div><button className="button subtle" onClick={() => onNavigate("reports")}>打开报告页<ArrowRight size={16} /></button></div></aside></div>
   </section>;
 }

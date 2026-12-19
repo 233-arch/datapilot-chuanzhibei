@@ -5,6 +5,7 @@ import {
 } from "@/lib/data-engine";
 import { type WorkspaceTools } from "@/lib/workspace-tools";
 import { type WorkflowPlan } from "@/lib/workbench";
+import { type FieldAlias } from "@/lib/workspace-kit";
 import { WorkflowPanel } from "./workflow-panel";
 import { KnowledgePanel } from "./knowledge-panel";
 export function IntelligenceWorkspace({
@@ -13,6 +14,7 @@ export function IntelligenceWorkspace({
   filters,
   tools,
   onChange,
+  onRememberAliases,
   onInspect,
   onExport,
   onOpenDiagnostic,
@@ -22,6 +24,7 @@ export function IntelligenceWorkspace({
   filters: FilterClause[];
   tools: WorkspaceTools;
   onChange: (tools: Partial<WorkspaceTools>) => void;
+  onRememberAliases: (additions: FieldAlias[]) => void;
   onInspect: (source: Dataset, title: string) => void;
   onExport: (name: string, text: string) => void;
   onOpenDiagnostic: (plan: WorkflowPlan) => void;
@@ -34,6 +37,7 @@ export function IntelligenceWorkspace({
         filters={filters}
         state={tools.workflow}
         onChange={(workflow) => onChange({ workflow })}
+        onRememberAliases={onRememberAliases}
         documents={tools.documents}
         metrics={tools.metrics}
         onInspect={onInspect}
@@ -43,6 +47,7 @@ export function IntelligenceWorkspace({
       <KnowledgePanel
         documents={tools.documents}
         onChange={(documents) => onChange({ documents })}
+        onExport={onExport}
       />
     </div>
   );

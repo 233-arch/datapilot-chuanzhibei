@@ -1,0 +1,47 @@
+.sql-workbench { display: grid; min-width: 0; gap: 14px; }
+.sql-workbench-editor, .sql-workbench-results, .sql-workbench > .sql-workbench-bar {
+  min-width: 0; padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--line); border-radius: 12px; background: var(--white);
+}
+.sql-workbench-editor, .sql-workbench-results { display: grid; gap: 12px; }
+.sql-workbench-bar, .sql-workbench-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+}
+.sql-workbench-bar { justify-content: space-between; }
+.sql-workbench-bar p, .sql-workbench-actions p, .sql-workbench-results h3 {
+  margin: 0; font-size: 14px; color: var(--muted);
+}
+.sql-workbench-results h3 { color: var(--ink); font-size: 18px; }
+.sql-workbench-bar p, .sql-workbench-actions p > span { display:flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.sql-workbench-actions .button, .sql-workbench-bar .button { min-height: 42px; }
+.sql-workbench code { font: 14px ui-monospace, Consolas, monospace; color: var(--accent-ink); }
+.sql-workbench-label { display: grid; gap: 6px; min-width: 0; color: var(--ink); font-weight: 650; }
+.sql-workbench-label textarea, .sql-executed, .sql-error {
+  width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 12px;
+  font: 15px/1.65 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.sql-workbench-label textarea { resize: vertical; background: #142730; color: #e7f3ef; caret-color: #a5f1df; }
+.sql-executed { margin: 8px 0; background: var(--surface-soft); }
+.sql-error { margin: 0; font-size: 14px; }
+.sql-fields { color: var(--accent-ink); font-size: 14px; min-width: 0; }
+.sql-fields summary { cursor: pointer; }
+.sql-field-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sql-field-list button { min-height: 38px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.sql-field-list span { font-size: 13px; color: var(--muted); }
+.sql-table-scroll { overflow: auto; min-width: 0; border: 1px solid var(--line); border-radius: 8px; }
+.sql-table-scroll table { min-width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; color: var(--ink); }
+.sql-table-scroll :is(th, td) { padding: 8px 12px; border-bottom: 1px solid var(--line); min-width: 95px; max-width: 300px; overflow-wrap: anywhere; }
+.sql-table-scroll th { background: var(--surface-soft); }
+.sql-table-scroll td em { color: var(--muted); font: 13px ui-monospace, Consolas, monospace; }
+.sql-table-scroll .text-button { white-space: nowrap; min-height: 36px; }
+.report-sql-rename { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 8px 0; }
+.report-sql-rename .product-field { flex: 1 1 175px; min-width: 0; }
+.report-insight-body .sql-executed { margin: 8px 0; }
+.report-insight-body .product-hint { overflow-wrap: anywhere; }
+.sql-evidence-digest { margin: 6px 0; }
+.sql-evidence-digest code { display: block; margin-top: 5px; overflow-wrap: anywhere; color: var(--muted); }
+@media (max-width: 600px) {
+  .sql-table-scroll.is-compact table { width: 100%; table-layout: fixed; }
+  .sql-table-scroll.is-compact :is(th, td) { min-width: 0; padding: 8px 6px; }
+  .sql-table-scroll.is-compact .text-button { padding-inline: 0; }
+}

@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Brush, LabelList, ReferenceLine } from "recharts";
-import { ArrowDownUp, ArrowUpRight, BarChart3, Download, Hash, Maximize2, RotateCcw, Search, Table2, X } from "lucide-react";
+import { ArrowDownUp, ArrowUpRight, BarChart3, Download, Filter, Hash, Maximize2, RotateCcw, Search, Table2, X } from "lucide-react";
 import { type Plan, type AnalysisResult, formatNumber } from "@/lib/data-engine";
 import { aggregateLabel, chartColor, chartColors, chartCSV, chartRange, displayedShare, orderChartPoints, pieUnavailable, type ChartPoint } from "@/lib/chart-presentation";
 
-type Props = { plan: Plan; result: AnalysisResult; small?: boolean; onPointClick?: (name: string) => void; onRange?: (start: string, end: string) => void };
+type Props = { plan: Plan; result: AnalysisResult; small?: boolean; onPointClick?: (name: string) => void; onRange?: (start: string, end: string) => void; onSelectFilter?: (name: string) => void };
 function SourceDot({ cx, cy, payload, onSource }: { cx?: number; cy?: number; payload?: ChartPoint; onSource: (name: string) => void }) {
   if (cx === undefined || cy === undefined || !payload) return <g />;
   return <circle cx={cx} cy={cy} r={6} fill="#13876f" stroke="white" strokeWidth={3} role="button" tabIndex={0}
@@ -18,7 +18,7 @@ function BarValueLabel({ viewBox, value }: { viewBox?: { x?: number; y?: number;
   return <text className="viz-value-label" x={viewBox.x + viewBox.width / 2} y={n < 0 ? viewBox.y + viewBox.height + 18 : viewBox.y - 10} textAnchor="middle" fill={n < 0 ? "#9b603c" : "#3c5f51"} fontSize={14}>{formatNumber(n, true)}</text>;
 }
 
-export function DataChart({ plan, result, small = false, onPointClick, onRange }: Props) {
+export function DataChart({ plan, result, small = false, onPointClick, onRange, onSelectFilter }: Props) {
   const id = "viz" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const dialog = useRef<HTMLDialogElement>(null);
   const [expanded, setExpanded] = useState(false), [view, setView] = useState<"chart" | "table">("chart");
@@ -73,9 +73,10 @@ export function DataChart({ plan, result, small = false, onPointClick, onRange }
       <button onClick={download}><Download size={14} />导出分组 CSV</button></div>
       <div className="viz-table-scroll" role="region" aria-label={`${plan.title}分组明细，可横向滚动`} tabIndex={0}><table aria-label={`${plan.title}分组明细`}><thead><tr><th scope="col">{plan.groupBy}</th>
         <th scope="col" aria-sort={sort === "asc" ? "ascending" : sort === "desc" ? "descending" : "none"}><button aria-label={`按${label}${sort === "desc" ? "从小到大" : "从大到小"}排序`} onClick={() => setSort(sort === "desc" ? "asc" : "desc")}>{label} <ArrowDownUp size={14} />{sort === "original" ? "" : sort === "asc" ? "↑" : "↓"}</button></th>
-        <th scope="col">有效记录</th>{onPointClick && <th scope="col">来源</th>}</tr></thead>
+        <th scope="col">有效记录</th>{onPointClick && <th scope="col">来源</th>}{onSelectFilter && <th scope="col">联动</th>}</tr></thead>
         <tbody>{orderChartPoints(result.points, sort).map(point => <tr key={point.name} className={selected === point.name ? "is-selected" : undefined}><th scope="row"><i style={{ background: color(point.name) }} />{point.name}</th><td className="viz-table-value">{formatNumber(point.value)}</td><td>{point.count.toLocaleString()} 条</td>
-          {onPointClick && <td><button aria-label={`查看 ${point.name} 来源明细`} onClick={() => inspect(point.name)}><ArrowUpRight size={16} />查看</button></td>}</tr>)}</tbody></table></div>
+          {onPointClick && <td><button aria-label={`查看 ${point.name} 来源明细`} onClick={() => inspect(point.name)}><ArrowUpRight size={16} />查看</button></td>}
+          {onSelectFilter && <td><button aria-label={`按 ${point.name} 联动仪表盘`} onClick={() => onSelectFilter(point.name)}><Filter size={14} />筛选</button></td>}</tr>)}</tbody></table></div>
       {sort !== "original" && <div className="viz-table-note"><span>仅调整明细顺序，分析口径不变</span><button onClick={() => setSort("original")}><RotateCcw size={13} />恢复顺序</button></div>}
       {exported && <p className="viz-export-status" role="status">已生成 {result.points.length} 个分组的 CSV，保留当前明细顺序与原始精度。</p>}
     </div>;
@@ -127,7 +128,7 @@ export function DataChart({ plan, result, small = false, onPointClick, onRange }
       {view === "chart" && plan.chart !== "pie" && result.points.length <= 12 && <button aria-label="显示数值标签" aria-pressed={labels} onClick={() => setLabels(!labels)}><Hash size={14} /><span>数值</span></button>}
       {!focus && <button aria-label={`放大 ${plan.title}`} onClick={() => setExpanded(true)}><Maximize2 size={14} /><span>放大</span></button>}</div></div>
       {view === "table" ? tableView() : canvas(focus)}
-      {selectedPoint && <div className="viz-selection"><div className="viz-selection-detail" role="status"><span>当前选中</span><strong>{selectedPoint.name}</strong><p><b>{formatNumber(selectedPoint.value)}{result.unit}</b><span>{selectedPoint.count.toLocaleString()} 条有效记录</span></p></div><div className="viz-selection-actions">{onPointClick && <button onClick={() => inspect(selectedPoint.name)}>查看来源 <ArrowUpRight size={14} /></button>}<button aria-label="清除分组选择，恢复全部显示" onClick={resetSelection}><RotateCcw size={14} />恢复</button></div></div>}
+      {selectedPoint && <div className="viz-selection"><div className="viz-selection-detail" role="status"><span>当前选中</span><strong>{selectedPoint.name}</strong><p><b>{formatNumber(selectedPoint.value)}{result.unit}</b><span>{selectedPoint.count.toLocaleString()} 条有效记录</span></p></div><div className="viz-selection-actions">{onPointClick && <button onClick={() => inspect(selectedPoint.name)}>查看来源 <ArrowUpRight size={14} /></button>}{onSelectFilter && <button onClick={() => onSelectFilter(selectedPoint.name)}><Filter size={14} />联动筛选</button>}<button aria-label="清除分组选择，恢复全部显示" onClick={resetSelection}><RotateCcw size={14} />恢复</button></div></div>}
       {view === "chart" && onRange && plan.chart === "line" && selection && <div className="viz-range"><span>已选 {selection[0]} — {selection[1]}</span><div><button className="viz-range-reset" onClick={() => setRange(null)}><RotateCcw size={14} />重置</button><button onClick={() => { if (expanded) close(); onRange(...selection); setRange(null); }}>应用时间范围 <ArrowUpRight size={14} /></button></div></div>}
     </>;
   }

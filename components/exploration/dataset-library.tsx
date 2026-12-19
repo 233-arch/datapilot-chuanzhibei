@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { ArrowRight, Database, FileSpreadsheet, FolderOpen, HardDrive, LoaderCircle, Search, ShieldCheck, Trash2, Upload, Download, Bookmark, RotateCcw, CheckCircle2, AlertTriangle, LayoutGrid, List } from "lucide-react";
-import { type Dataset, FILE_SIZE_LABEL } from "@/lib/data-engine";
+import { ExcelExportButton } from "./excel-export";
+import { type Dataset, profileDataset, FILE_SIZE_LABEL } from "@/lib/data-engine";
 import { LIBRARY_LIMIT, type LibraryItem } from "@/lib/workspace-snapshot";
 
-export function DatasetLibrary({ dataset, items, loading, busy, error, saved, saveError, canUndo, onSave, onOpen, onDelete, onUndo, onRefresh, onImport, onFile, onAnalyze, onDownload }: {
+export function DatasetLibrary({ dataset, items, loading, busy, error, saved, saveError, canUndo, onSave, onOpen, onDelete, onUndo, onRefresh, onImport, onFiles, onAnalyze, onDownload }: {
   dataset: Dataset; items: LibraryItem[]; loading: boolean; busy: boolean; error: string; saved: boolean; saveError: boolean; canUndo: boolean;
   onSave: () => void; onOpen: (id: string) => void; onDelete: (id: string) => void; onUndo: () => void;
-  onRefresh: () => void; onImport: () => void; onFile: (file: File) => void; onAnalyze: () => void; onDownload: () => void;
+  onRefresh: () => void; onImport: () => void; onFiles: (files: FileList) => void; onAnalyze: () => void; onDownload: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [removeId, setRemoveId] = useState<string | null>(null);
@@ -24,6 +25,7 @@ export function DatasetLibrary({ dataset, items, loading, busy, error, saved, sa
       <div className="library-active-bottom"><p>保留一份数据与分析配置，下次从这里继续。</p><div className="library-actions">
         <button className="button subtle" onClick={onSave} disabled={busy || loading}><Bookmark size={16} />{currentSaved ? "更新库中副本" : "保存到数据集库"}</button>
         <button className="button subtle" onClick={onDownload} disabled={busy}><Download size={16} />导出 CSV</button>
+        <ExcelExportButton dataset={() => ({ ...dataset, types: Object.fromEntries(profileDataset(dataset).fields.map(field => [field.name, field.type])) })} disabled={busy || !dataset.rows.length} />
         <button className="button primary" onClick={onAnalyze} disabled={busy}>继续分析 <ArrowRight size={16} /></button>
       </div></div>
     </section>
@@ -46,8 +48,8 @@ export function DatasetLibrary({ dataset, items, loading, busy, error, saved, sa
         <button className="icon-button" aria-label={`移除副本 ${item.name}`} title="移除库中副本" disabled={busy} onClick={() => setRemoveId(item.id)}><Trash2 size={17} /></button>
       </div>}
     </article>)}</div> : <div className="library-empty"><FolderOpen size={34} /><h3>{query ? "没有匹配的数据集" : "从保存第一份工作开始"}</h3><p>{query ? "试试文件名中的其他关键词，或清空搜索查看全部。" : "当前工作会自动保存。加入数据集库后，可以在不同文件之间切换继续分析。"}</p>{!query && <button className="button subtle" onClick={onSave} disabled={busy}>保存当前工作</button>}</div>}
-    <div className={`library-dropzone${dragging ? " dragging" : ""}`} onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); if (!busy && event.dataTransfer.files[0]) onFile(event.dataTransfer.files[0]); }}>
-      <Upload size={24} /><div><h3>拖入下一份数据，继续探索</h3><p>CSV / TSV / XLSX · 最大 {FILE_SIZE_LABEL} · 20,000 行 · 80 列</p></div><button className="button subtle" disabled={busy} onClick={onImport}>选择文件</button>
+    <div className={`library-dropzone${dragging ? " dragging" : ""}`} onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); if (!busy && event.dataTransfer.files.length) onFiles(event.dataTransfer.files); }}>
+      <Upload size={24} /><div><h3>拖入文件或一批同结构数据</h3><p>CSV / TSV / XLSX · 合计最大 {FILE_SIZE_LABEL} · 20,000 行 · 80 列</p></div><button className="button subtle" disabled={busy} onClick={onImport}>选择文件</button>
     </div>
     <div className="library-storage-note"><HardDrive size={18} /><p>数据仅保存在当前设备的此浏览器中，清理浏览器数据会删除本机工作。重要原始数据请另行备份。</p><ShieldCheck size={18} /><p>副本不包含 API 密钥。模型模式只发送摘要与统计信息。</p></div>
   </div>;

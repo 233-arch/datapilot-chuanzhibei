@@ -48,6 +48,7 @@ const model = read("outputs/model-evaluation.json");
 const modelSourceFingerprint = createHash("sha256")
   .update(readFileSync("lib/data-engine.ts"))
   .update(readFileSync("lib/agent.ts"))
+  .update(readFileSync("lib/model-tool.ts"))
   .update(readFileSync("scripts/eval-model.mjs"))
   .digest("hex");
 add(
@@ -68,8 +69,12 @@ for (const name of [
   "diagnostics",
   "workbench",
   "knowledge",
+  "knowledge-values",
+  "knowledge-revisions",
+  "knowledge-grounding",
   "model-tool",
   "agent",
+  "workflow-intent",
   "workflow-model",
   "knowledge-model",
 ])

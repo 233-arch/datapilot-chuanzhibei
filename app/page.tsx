@@ -32,6 +32,7 @@ import {
   FileSpreadsheet,
   FileText,
   Filter,
+  GitCompareArrows,
   Hash,
   History,
   LayoutDashboard,
@@ -64,32 +65,35 @@ import {
   Bookmark,
   FlaskConical,
   FileSearch,
+  ScanLine,
 } from "lucide-react";
 import { ChartConfiguration, ChartStudioHeader } from "@/components/exploration/chart-configuration";
 import { ContextAssistant } from "@/components/exploration/context-assistant";
 import { contextActions, type ContextAction } from "@/lib/context-actions";
 import { AnalysisTemplates } from "@/components/exploration/analysis-templates";
 import { buildTemplate, templatePins, type TemplateId, type TemplateMapping } from "@/lib/analysis-templates";
-import { DataChart } from "@/components/exploration/data-chart";
 import { DataPreview, defaultPreviewView, type PreviewView } from "@/components/exploration/data-preview";
 import { QualityAudit } from "@/components/exploration/quality-audit";
 import { BusinessRules } from "@/components/exploration/business-rules";
 import { ProjectBackup, downloadProject } from "@/components/exploration/project-backup";
-import { ReportPresentation } from "@/components/exploration/report-presentation";
-import { emptyDraft, restoreDraft, draftAnalyses, orderReportItems, datasetMarker, changeMarker, type ReportDraft } from "@/lib/report-draft";
+import { emptyDraft, restoreDraft, draftAnalyses, orderReportItems, datasetMarker, rememberDatasetMarker, changeMarker, type ReportDraft } from "@/lib/report-draft";
+import { SQL_EVIDENCE_LIMIT, sqlEvidenceIsCurrent, type SqlEvidence } from "@/lib/sql-report";
 import { importedSnapshot, type BackupPreview } from "@/lib/workspace-backup";
 import { useWorkspaceAutosave } from "@/hooks/use-workspace-autosave";
 import { ReportCenter } from "@/components/exploration/report-center";
 import { PanelBoundary } from "@/components/exploration/panel-boundary";
 import { collectReportAnalyses, selectReportAnalyses, markdownReport } from "@/lib/report-bundle";
 import { previewCleaning } from "@/lib/quality-audit";
-import { PageNavigation, PageSwitcher, WorkspaceHome, NextPages } from "@/components/exploration/page-navigation";
+import type { QualityChange } from "@/lib/data-engine";
+import { ActiveInsights } from "@/components/exploration/active-insights";
+import { PageNavigation, PageSwitcher, WorkspaceHome, NextPages, ReceiptDemoLink } from "@/components/exploration/page-navigation";
 import { useWorkspaceNavigation } from "@/hooks/use-workspace-navigation";
 import { useRecentPages } from "@/hooks/use-recent-pages";
 import { workspacePages, stateFromPage, type WorkspacePage, type WorkspaceTab, type WorkspaceView } from "@/lib/workspace-navigation";
 import { AnalysisLaunch } from "@/components/exploration/analysis-launch";
 import { AnalysisCollection } from "@/components/exploration/analysis-collection";
 import { WorkspaceSearch, type WorkspaceAction } from "@/components/exploration/workspace-search";
+import type { ConfirmedImage } from "@/lib/image-table-evidence";
 import {
   type Dataset,
   type Profile,
@@ -105,7 +109,6 @@ import {
   toCSV,
   reportMarkdown,
   FILE_SIZE_LABEL,
-  validateImportFileSize,
   type FilterClause,
   mergeFilters,
   filtersForPlan,
@@ -127,6 +130,9 @@ import { qualityStatus, starterQuestions } from "@/lib/workspace-presentation";
 import { localAssistant, type LocalReply, type LocalAction } from "@/lib/local-assistant";
 import { backgroundTask } from "@/lib/background";
 import { campusScenario } from "@/lib/scenarios";
+import { previewBatchReuse, type BatchConfiguration } from "@/lib/batch-reuse";
+import { chartSourceSlice } from "@/lib/report-trace";
+import { IMPORT_BATCH_LIMIT, validateImportFiles } from "@/lib/import-sheet";
 import {
   type WorkspaceTools,
   defaultTools,
@@ -142,12 +148,29 @@ const LazyDiagnostics = lazy(() =>
     default: m.Diagnostics,
   })),
 );
+const LazyReconciliation = lazy(() =>
+  import("@/components/exploration/reconciliation").then((module) => ({ default: module.Reconciliation })),
+);
 const LazyImportWizard = lazy(() =>
   import("@/components/exploration/import-wizard").then((m) => ({
     default: m.ImportWizard,
   })),
 );
-import { readWorkspace, writeWorkspace, listLibrary, readLibraryWorkspace, saveLibraryWorkspace, deleteLibraryWorkspace } from "@/lib/local-store";
+const LazyImageImport = lazy(() =>
+  import("@/components/exploration/image-import").then((m) => ({ default: m.ImageImport })),
+);
+const LazyDataChart = lazy(() =>
+  import("@/components/exploration/data-chart").then((m) => ({ default: m.DataChart })),
+);
+const LazyDashboard = lazy(() => import("@/components/exploration/dashboard").then(module => ({ default: module.Dashboard })));
+const LazySqlWorkbench = lazy(() => import("@/components/exploration/sql-workbench").then(module => ({ default: module.SqlWorkbench })));
+const LazyReportPresentation = lazy(() =>
+  import("@/components/exploration/report-presentation").then((m) => ({ default: m.ReportPresentation })),
+);
+const LazyReportProofReview = lazy(() =>
+  import("@/components/exploration/report-proof-review").then((m) => ({ default: m.ReportProofReview })),
+);
+import { readWorkspace, writeWorkspace, listLibrary, readLibraryWorkspace, saveLibraryWorkspace, deleteLibraryWorkspace, rememberDatasetDigest } from "@/lib/local-store";
 import { restoreSnapshot, validateStoredDataset, type WorkspaceSnapshot, type LibraryItem } from "@/lib/workspace-snapshot";
 import { DatasetLibrary } from "@/components/exploration/dataset-library";
 import {
@@ -168,6 +191,8 @@ import { type PinnedInsight, evidenceRows } from "@/lib/exploration";
 import { FilterBar } from "@/components/exploration/filter-bar";
 import {
   type Dictionary,
+  type FieldAlias,
+  addFieldAliases,
   enrichProfile,
   validateDictionary,
   drillPlan,
@@ -201,6 +226,11 @@ function ToolLoading() {
       正在加载分析工具…
     </div>
   );
+}
+function DataChart(props: ComponentProps<typeof LazyDataChart>) {
+  return <Suspense fallback={<div className={`chart-loading${props.small ? " compact" : ""}`} role="status">
+    <LoaderCircle size={19} className="spin" />正在加载图表…
+  </div>}><LazyDataChart {...props} /></Suspense>;
 }
 function ExplorationLab(
   props: ComponentProps<
@@ -254,6 +284,8 @@ type View = WorkspaceView;
 type Dialog =
   | "search"
   | "upload"
+  | "image-import"
+  | "reconcile-image"
   | "help"
   | "settings"
   | "clean"
@@ -261,17 +293,22 @@ type Dialog =
   | "dictionary"
   | "delivery"
   | "report-preview"
+  | "report-verify"
   | null;
 const initialDataset = makeDemo();
 function barePlan(plan: Plan): Plan {
   return { ...plan, filter: undefined, filters: undefined };
 }
+function chartReference(plan: Plan): string {
+  return changeMarker(JSON.stringify([plan.title, plan.chart, plan.groupBy, plan.metric, plan.aggregate, plan.timeGrain, plan.sort, plan.limit,
+    filtersForPlan(plan).map(({ field, operator, value }) => [field, operator, value])]));
+}
 function download(
   name: string,
-  text: string,
+  content: string | Blob,
   type = "text/plain;charset=utf-8",
 ) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+  const url = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], { type }));
   const link = document.createElement("a");
   link.href = url;
   link.download = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_");
@@ -312,9 +349,9 @@ function Modal({
     function key(e: KeyboardEvent) {
       if (e.key === "Escape") close.current();
       if (e.key === "Tab") {
-        const items = panel.current?.querySelectorAll<HTMLElement>(
-          "button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href]",
-        );
+        const items = Array.from(panel.current?.querySelectorAll<HTMLElement>(
+          "button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],[tabindex='0']",
+        ) ?? []).filter(element => element.tabIndex >= 0 && element.getClientRects().length);
         if (!items?.length) return;
         const first = items[0],
           last = items[items.length - 1];
@@ -377,6 +414,7 @@ export default function Home() {
   const [dictionary, setDictionary] = useState<Dictionary>({});
   const [reportPreview, setReportPreview] = useState("");
   const [reportDraft, setReportDraft] = useState<ReportDraft>(emptyDraft);
+  const [sqlReplay, setSqlReplay] = useState<SqlEvidence | null>(null);
   const [presenting, setPresenting] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [configUndo, setConfigUndo] = useState<{ before: WorkspaceSnapshot; after: string; label: string } | null>(null);
@@ -384,7 +422,7 @@ export default function Home() {
   const [evidenceFilter, setEvidenceFilter] = useState<FilterClause | null>(
     null,
   );
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [pendingFiles, setPendingFiles] = useState<File[] | null>(null);
   const [clarification, setClarification] = useState<Clarification | null>(
     null,
   );
@@ -395,6 +433,7 @@ export default function Home() {
   const [view, setView] = useState<View>("workspace");
   const [tab, setTab] = useState<Tab>("overview");
   const [dialog, setDialog] = useState<Dialog>(null);
+  const reconcilePhotoTarget = useRef<((data: Dataset, image: ConfirmedImage) => void) | null>(null);
   const [activePlan, setActivePlan] = useState<Plan>(() =>
     defaultPlan(profileDataset(initialDataset)),
   );
@@ -423,6 +462,7 @@ export default function Home() {
   const [chartSettingsOpen, setChartSettingsOpen] = useState(true);
   const [ready, setReady] = useState(false);
   const [saved, setSaved] = useState(false);
+  const pendingAliasSave = useRef<{ datasetId: string; additions: FieldAlias[] } | null>(null);
   const [storageError, setStorageError] = useState<"read" | "write" | null>(null);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [saveAttempt, setSaveAttempt] = useState(0);
@@ -432,7 +472,14 @@ export default function Home() {
   const [libraryOperation, setLibraryOperation] = useState("");
   const [removedCopy, setRemovedCopy] = useState<WorkspaceSnapshot | null>(null);
   const libraryLock = useRef(false);
-  const currentPage = useWorkspaceNavigation(ready, view, tab, setView, setTab);
+  const { page: currentPage, receiptDemo } = useWorkspaceNavigation(ready, view, tab, setView, setTab);
+  useEffect(() => { if (currentPage !== "sql") setSqlReplay(null); }, [currentPage]);
+  useEffect(() => {
+    if (currentPage !== "reconcile" && dialog === "reconcile-image") {
+      reconcilePhotoTarget.current = null;
+      setDialog(null);
+    }
+  }, [currentPage, dialog]);
   const recentPages = useRecentPages(ready, currentPage);
   const [previewView, setPreviewView] = useState<{ datasetId: string; value: PreviewView }>(() => ({ datasetId: initialDataset.id, value: defaultPreviewView() }));
   const pageInfo = workspacePages.find(page => page.id === currentPage)!;
@@ -474,9 +521,41 @@ export default function Home() {
   );
   const reportItems = useMemo(() => orderReportItems(collectReportAnalyses(scopedPlan, pins, entries), reportDraft.order), [scopedPlan, pins, entries, reportDraft.order]);
   const selectedReports = draftAnalyses(selectReportAnalyses(reportItems, reportDraft.omitted), reportDraft);
-  const reportBasis = changeMarker(JSON.stringify([datasetMarker(dataset), dictionary, tools.rules, reportDraft.title, selectedReports.map(item => [item.key, item.note])]));
-  const reportMeta = { title: reportDraft.title, version: datasetMarker(dataset), review: reportDraft.reviewedAt && reportDraft.reviewedBasis === reportBasis ? "已人工核验" : "待人工核验" };
+  const dataMarker = datasetMarker(dataset);
+  const validSql = useMemo(() => reportDraft.sqlEvidence.filter(item => sqlEvidenceIsCurrent(item, dataMarker, profile)), [reportDraft.sqlEvidence, dataMarker, profile]);
+  const selectedSql = useMemo(() => validSql.filter(item => item.included), [validSql]);
+  const sqlBasis = useMemo(() => selectedSql.length ? [changeMarker(JSON.stringify(selectedSql))] : [], [selectedSql]);
+  const reportCount = selectedReports.length + selectedSql.length;
+  const reportBasis = changeMarker(JSON.stringify([dataMarker, dictionary, tools.rules, reportDraft.title, selectedReports.map(item => [item.key, item.note]), ...sqlBasis]));
+  const reportMeta = { title: reportDraft.title, version: dataMarker, review: reportDraft.reviewedAt && reportDraft.reviewedBasis === reportBasis ? "已人工核验" : "待人工核验", chartReference };
+  const activeSqlReplay = currentPage === "sql" && sqlReplay && sqlEvidenceIsCurrent(sqlReplay, dataMarker, profile) ? sqlReplay : null;
   function updateDraft(patch: Partial<ReportDraft>) { setReportDraft(previous => ({ ...previous, ...patch, updatedAt: new Date().toISOString() })); }
+  function saveSqlToReport(evidence: SqlEvidence) {
+    if (!sqlEvidenceIsCurrent(evidence, dataMarker, profile)) throw new Error("数据已变化，请重新执行查询。");
+    const current = reportDraft.sqlEvidence;
+    const duplicate = current.find(item => item.datasetMarker === evidence.datasetMarker && item.digest === evidence.digest &&
+      item.query === evidence.query && JSON.stringify(item.filters) === JSON.stringify(evidence.filters));
+    if (!duplicate && current.length >= SQL_EVIDENCE_LIMIT) throw new Error("报告已保存 8 项 SQL 证据，请先整理已有查询。");
+    if (!duplicate?.included) {
+      updateDraft({ sqlEvidence: duplicate ? current.map(item => item.id === duplicate.id ? { ...item, included: true } : item) : [...current, evidence] });
+    }
+    setToast(duplicate ? "已打开已有的 SQL 报告证据" : "已将执行语句、输入范围和结果加入报告");
+    navigatePage("reports");
+  }
+  function replaySql(evidence: SqlEvidence) {
+    if (!sqlEvidenceIsCurrent(evidence, dataMarker, profile)) return;
+    setSqlReplay(evidence);
+    navigatePage("sql");
+  }
+  function showSqlInput(evidence: SqlEvidence) {
+    if (!sqlEvidenceIsCurrent(evidence, dataMarker, profile)) return;
+    setEvidence({
+      title: evidence.title + " · SQL 输入表", dataset: filterDataset(dataset, evidence.filters, profile),
+      description: "原始记录按查询保存时的工作区筛选呈现。进一步的 SQL 条件和汇总请结合执行语句核对。",
+    });
+    setEvidenceFilter(null);
+    setDialog("evidence");
+  }
   function toggleReport(key: string) {
     // Preserve explicit selection even when the catalogue is over the report limit.
     const included = new Set(selectedReports.map(item => item.key));
@@ -612,7 +691,7 @@ export default function Home() {
       if (!ready) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !event.isComposing) {
         if (dialog && dialog !== "search") return;
-        if (pendingFile || (dialog !== "search" && document.querySelector('dialog[open], [aria-modal="true"]'))) return;
+        if (pendingFiles || (dialog !== "search" && document.querySelector('dialog[open], [aria-modal="true"]'))) return;
         event.preventDefault();
         setMobileChat(false);
         setDialog(current => current === "search" ? null : "search");
@@ -620,7 +699,7 @@ export default function Home() {
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [dialog, ready, pendingFile]);
+  }, [dialog, ready, pendingFiles]);
   useEffect(() => {
     const open = () => {
       setMobileChat(false);
@@ -651,9 +730,19 @@ export default function Home() {
   }, [visitorModel]);
   useEffect(() => { setLocalReply(null); }, [proposalBasis]);
   const persistenceSnapshot = useMemo(() => ({ dataset, entries, pins, filters: scopeFilters, plan: activePlan, dictionary, journey, tools, tab, reportDraft }), [dataset, entries, pins, scopeFilters, activePlan, dictionary, journey, tools, tab, reportDraft]);
-  const onSaveState = useCallback((complete: boolean, error?: unknown) => {
+  const onSaveState = useCallback((complete: boolean, error?: unknown, persisted?: WorkspaceSnapshot) => {
     setSaved(complete); setStorageError(error ? "write" : null);
     setSaveMessage(error ? storageMessage(error) : "");
+    const pending = pendingAliasSave.current;
+    if (!persisted || !pending) return;
+    if (persisted.dataset.id !== pending.datasetId) {
+      pendingAliasSave.current = null;
+      return;
+    }
+    if (pending.additions.every(({ field, alias }) => persisted.dictionary[field]?.aliases.includes(alias.trim()))) {
+      pendingAliasSave.current = null;
+      setToast("已保存所选字段别名，下次提问可直接使用这些说法");
+    }
   }, []);
   useWorkspaceAutosave(persistenceSnapshot, ready, saveAttempt, libraryLock, onSaveState);
   useEffect(() => {
@@ -711,7 +800,7 @@ export default function Home() {
   function activateDataset(next: Dataset, prepared?: Profile) {
     setPreparedProfile(prepared ? { id: next.id, profile: prepared } : null);
     setClarification(null);
-    setPendingFile(null);
+    setPendingFiles(null);
     setEvidenceFilter(null);
     setQuestion("");
     setLocalReply(null);
@@ -815,30 +904,54 @@ export default function Home() {
       await saveLibraryWorkspace(removedCopy); setRemovedCopy(null); setToast("已撤销移除，副本已回到数据集库");
     });
   }
-  async function setNewDataset(next: Dataset, prepared?: Profile, targetTab: Tab = "overview") {
+  async function setNewDataset(next: Dataset, prepared?: Profile, targetTab: Tab = "overview", configuration?: BatchConfiguration) {
     await libraryAction("正在保留当前工作并切换数据…", async () => {
       const p = prepared || await backgroundTask<Profile>("profile", next);
       const target = restoreSnapshot({ dataset: next, tab: targetTab }, p);
+      if (configuration) {
+        if (configuration.board.cards.length) target.tools.dashboard = configuration.board;
+        target.tools.rules = configuration.rules;
+      }
       await saveLibraryWorkspace(currentSnapshot(), target);
       activateDataset(next, p); applySnapshot(target, p);
-      setToast("已载入新数据；上一份工作已保存到“我的数据集”");
+      const applied = configuration?.rules.length ? `已对新表应用 ${configuration.rules.length} 条业务规则` :
+        configuration?.board.cards.length ? `已用新数据重算 ${configuration.board.cards.length} 张卡片` : "已载入新数据";
+      setToast(`${applied}；上一份工作已保存到“我的数据集”`);
     }, true);
   }
-  async function uploadFile(file?: File) {
-    if (!file) return;
-    try { validateImportFileSize(file.size); }
+  async function saveQualityCorrections(changes: QualityChange[]) {
+    if (libraryLock.current) throw new Error("正在保存数据，请稍后重试。");
+    const source = currentSnapshot();
+    await libraryAction("正在保存修正版…", async () => {
+      const { dataset: next, profile: prepared, marker, digest } = await backgroundTask<{
+        dataset: Dataset; profile: Profile; marker: string; digest: string;
+      }>("quality-correct", { dataset: source.dataset, profile, changes });
+      rememberDatasetMarker(next, marker);
+      rememberDatasetDigest(next, digest);
+      const target = restoreSnapshot({
+        dataset: next, tab: "quality", dictionary: source.dictionary, plan: source.plan,
+        tools: { ...defaultTools(next, prepared), dashboard: source.tools.dashboard,
+          rules: source.tools.rules, documents: source.tools.documents, metrics: source.tools.metrics },
+      }, prepared);
+      await saveLibraryWorkspace(source, target);
+      activateDataset(next, prepared);
+      applySnapshot(target, prepared);
+      setToast(`已保存 ${changes.length} 项修正，原数据可在“我的数据集”打开`);
+    }, true);
+  }
+  function uploadFiles(selection: FileList | null) {
+    const files = Array.from(selection ?? []);
+    if (fileInput.current) fileInput.current.value = "";
+    if (!files.length) return;
+    try { validateImportFiles(files); }
     catch (error) {
       setError((error as Error).message);
-      return;
-    }
-    if (!/\.(csv|tsv|xlsx)$/i.test(file.name)) {
-      setError("请上传 CSV、TSV 或 XLSX 文件。旧版 XLS 请另存为 XLSX。");
+      setDialog("upload");
       return;
     }
     setError("");
-    setPendingFile(file);
+    setPendingFiles(files);
     setDialog(null);
-    if (fileInput.current) fileInput.current.value = "";
   }
   function applyChartRange(start: string, end: string) {
     try {
@@ -865,14 +978,14 @@ export default function Home() {
   function exportMarkdown() {
     download(
       `${dataset.name.replace(/\.[^.]+$/, "")}_分析报告.md`,
-      markdownReport(dataset, profile, selectedReports, dictionary, tools.rules, reportMeta),
+      markdownReport(dataset, profile, selectedReports, dictionary, tools.rules, reportMeta, selectedSql),
       "text/markdown;charset=utf-8",
     );
     setToast("分析报告已导出，包含统计结果与计算口径");
   }
   function printableReport() {
-    if (!selectedReports.length) throw new Error("请在洞察报告页至少选择一项分析。");
-    return reportHTML(dataset, profile, selectedReports, dictionary, tools.rules, reportMeta);
+    if (!reportCount) throw new Error("请在洞察报告页至少选择一项内容。");
+    return reportHTML(dataset, profile, selectedReports, dictionary, tools.rules, reportMeta, selectedSql);
   }
   function previewReport() {
     try { setReportPreview(printableReport()); setDialog("report-preview"); }
@@ -1184,9 +1297,9 @@ export default function Home() {
     if (action.page) { navigatePage(action.page); return; }
     if (action.kind === "audit") { setMobileChat(false); setDialog("clean"); return; }
     if (action.id === "report-check") {
-      const scopes = new Set(selectedReports.map(item => JSON.stringify(filtersForPlan(item.plan))));
+      const scopes = new Set([...selectedReports.map(item => JSON.stringify(filtersForPlan(item.plan))), ...selectedSql.map(item => JSON.stringify(item.filters))]);
       setLocalReply({ question: action.label, reply: { kind: "reply", title: "报告口径核对", lines: [
-        `当前选入 ${selectedReports.length} 项分析，包含 ${scopes.size} 种筛选范围。`,
+        `当前选入 ${reportCount} 项内容，包含 ${scopes.size} 种筛选范围。`,
         scopes.size > 1 ? "章节使用不同筛选范围。请逐项核对，差异不一定是错误。" : "各章节筛选范围一致，仍需核对指标与统计方式。",
         reportDraft.reviewedBasis === reportBasis && reportDraft.reviewedAt ? "当前内容已人工标记核验。" : "当前内容尚未人工核验，或核验后已发生变化。",
       ] } }); return;
@@ -1254,6 +1367,7 @@ export default function Home() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   function navigatePage(page: WorkspacePage) {
+    if (receiptDemo && page === "reconcile") window.location.hash = "#/reconcile";
     const state = stateFromPage(page);
     setView(state.view);
     if (state.tab) setTab(state.tab);
@@ -1265,13 +1379,17 @@ export default function Home() {
     { id: "overview", title: "工作台首页", description: "查看数据状态与任务入口", icon: <LayoutDashboard size={20} />, run: () => navigatePage("overview") },
     { id: "datasets", title: "我的数据集", description: "管理、导入与导出本机数据", icon: <Database size={20} />, run: () => navigatePage("datasets") },
     { id: "charts", title: "图表分析", description: "查看趋势与分组图表", keywords: "图表 柱状 折线 饼图", icon: <BarChart3 size={20} />, run: () => navigateWorkspace("charts") },
+    { id: "dashboard", title: "分析仪表盘", description: "编排图表和指标卡，联动筛选", keywords: "看板 演示 收藏 布局", icon: <LayoutDashboard size={20} />, run: () => navigateWorkspace("dashboard") },
+    { id: "sql", title: "SQL 工作台", description: "运行浏览器端只读查询并核对来源", keywords: "DuckDB SELECT 查询 数据库", icon: <Code2 size={20} />, run: () => navigateWorkspace("sql") },
     { id: "preview", title: "数据预览", description: "搜索记录、字段排序、选择显示列并导出结果", keywords: "表格 排序 CSV Excel", icon: <Table2 size={20} />, run: () => navigateWorkspace("preview") },
     { id: "quality", title: "质量检查", description: "核对缺失、重复与无效值，按需清洗", keywords: "数据 清洗 空值", icon: <ShieldCheck size={20} />, run: () => navigateWorkspace("quality") },
+    { id: "reconcile", title: "数据对账", description: "匹配两份表、核对字段差额并追溯原始记录", keywords: "两表 对比 重复键 差异 台账", icon: <GitCompareArrows size={20} />, run: () => navigatePage("reconcile") },
     { id: "diagnostics", title: "业务诊断", description: "对比两个周期，查看各分组的变化", keywords: "同比 环比 增减 贡献", icon: <Activity size={20} />, run: () => navigateWorkspace("diagnostics") },
     { id: "intelligence", title: "智能分析", description: "分析路线、指标库与业务知识问答", keywords: "AI 工作流", icon: <Sparkles size={20} />, run: () => navigateWorkspace("intelligence") },
     { id: "lab", title: "创新实验室", description: "异常检测、情景推演与洞察收藏", keywords: "模拟 对比 IQR", icon: <FlaskConical size={20} />, run: () => navigateWorkspace("lab") },
     { id: "reports", title: "洞察报告", description: "回顾分析记录，预览和导出报告", keywords: "HTML Markdown PDF 下载", icon: <FileText size={20} />, run: () => { setDialog(null); setView("reports"); window.scrollTo({ top: 0, behavior: "instant" }); } },
     { id: "import", title: "导入数据", description: "导入 CSV、TSV 或 Excel 工作表", keywords: "上传 文件", icon: <Upload size={20} />, run: () => { setError(""); setDialog("upload"); } },
+    { id: "image-import", title: "从表格图片导入", description: "识别截图并逐格校对后再分析", keywords: "截图 图像 视觉 多模态 OCR", icon: <ScanLine size={20} />, run: () => setDialog("image-import") },
     { id: "dictionary", title: "字段字典", description: "设置业务含义、单位与字段别名", keywords: "说明 定义", icon: <BookOpen size={20} />, run: () => setDialog("dictionary") },
     { id: "settings", title: "设置与 API", description: "连接个人 API，查看工作空间配置", keywords: "DeepSeek OpenAI 密钥 模型", icon: <Settings2 size={20} />, run: () => setDialog("settings") },
   ];
@@ -1282,23 +1400,27 @@ export default function Home() {
       inert={!!libraryOperation}
       className={`app-shell ${!assistant ? "assistant-hidden" : ""} ${mobileChat ? "mobile-chat-open" : ""}`}
     >
-      {pendingFile && (
+      {pendingFiles && (
         <Suspense fallback={<ToolLoading />}>
           <LazyImportWizard
-            file={pendingFile}
-            onClose={() => setPendingFile(null)}
-            onImport={setNewDataset}
+            file={pendingFiles[0]}
+            files={pendingFiles}
+            onClose={() => setPendingFiles(null)}
+            previewBatch={tools.dashboard.cards.length || tools.rules.length
+              ? (next, mapping) => previewBatchReuse(tools.dashboard, tools.rules, profile, next, mapping) : undefined}
+            reuseEntryLabel={tools.rules.length ? (tools.dashboard.cards.length ? "预览复用看板与质检规则" : "预览复用业务规则") : "预览复用仪表盘"}
+            onImport={(next, prepared, configuration, reviewInvalid) => setNewDataset(next, prepared,
+              configuration?.rules.length ? "quality" : configuration?.board.cards.length ? "dashboard" : reviewInvalid ? "quality" : "overview", configuration)}
           />
         </Suspense>
       )}
       <input
         type="file"
+        multiple
         ref={fileInput}
         accept=".csv,.tsv,.xlsx,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         hidden
-        onChange={(e: ChangeEvent<HTMLInputElement>) =>
-          void uploadFile(e.target.files?.[0])
-        }
+        onChange={(e: ChangeEvent<HTMLInputElement>) => uploadFiles(e.target.files)}
       />
       {!ready && <div className="workspace-restore-shade" role={storageError === "read" ? "alert" : "status"}>
         <div className="workspace-restore-card">
@@ -1411,7 +1533,7 @@ export default function Home() {
             >
               <Settings2 size={17} /><span>设置与 API</span>
             </button>
-            {view !== "datasets" && <button className="workspace-assistant-trigger" aria-label="分析助手" aria-expanded={assistant} title="打开或收起分析助手" onClick={() => { setAssistant(!assistant); setMobileChat(!assistant); }}><Sparkles size={17} /><span>分析助手</span></button>}
+            {view !== "datasets" && currentPage !== "reconcile" && <button className="workspace-assistant-trigger" aria-label="分析助手" aria-expanded={assistant} title="打开或收起分析助手" onClick={() => { setAssistant(!assistant); setMobileChat(!assistant); }}><Sparkles size={17} /><span>分析助手</span></button>}
           </div>
         </header>
         <div className="content-shell">
@@ -1420,13 +1542,13 @@ export default function Home() {
               <div>
                 <div className="workspace-heading-label"><span />{view === "workspace" ? "数据工作空间" : view === "datasets" ? "数据管理" : "分析成果"}</div>
                 <h1 id="workspace-page-title" tabIndex={-1}>
-                  {pageInfo.title}
+                  {receiptDemo ? "校园报销核验" : pageInfo.title}
                 </h1>
                 <p>
-                  {pageInfo.description}
+                  {receiptDemo ? "用合成票据练习核对差额、复验修正表和导出证据。" : pageInfo.description}
                 </p>
               </div>
-              <button
+              {currentPage !== "reconcile" && <button
                 className="button primary"
                 onClick={() => {
                   setError("");
@@ -1435,7 +1557,7 @@ export default function Home() {
               >
                 <Plus size={16} />
                 导入数据
-              </button>
+              </button>}
             </div>
             {storageError === "write" && <div className="workspace-notice warning" role="alert">
               <AlertTriangle size={20} />
@@ -1445,7 +1567,7 @@ export default function Home() {
             </div>}
             <PageSwitcher current={currentPage} onNavigate={navigatePage} />
             <PanelBoundary key={`${dataset.id}:${currentPage}`} onHome={() => navigatePage("overview")}>
-            {view !== "datasets" && <div className="workspace-context">
+            {view !== "datasets" && currentPage !== "reconcile" && <div className="workspace-context">
             <button className="dataset-banner" aria-label="查看当前数据集" onClick={() => { setView("workspace"); setTab("preview"); }}>
               <div className="dataset-file-icon">
                 <FileSpreadsheet size={21} />
@@ -1462,21 +1584,44 @@ export default function Home() {
               </div>
               <span className="dataset-open-label"><span>查看数据</span><ChevronRight size={18} /></span>
             </button>
-            {view === "workspace" && tab !== "quality" && <FilterBar
+            {view === "workspace" && tab !== "quality" && !activeSqlReplay && <FilterBar
               dataset={dataset} profile={profile} filters={scopeFilters}
               count={scopeDataset.rows.length} onChange={changeScope}
             />}
             </div>}
             {view === "workspace" && (
               <>
-                {tab !== "quality" && scopeFilters.length > 0 && !scopeDataset.rows.length && <div className="workspace-notice" role="status">
+                {tab !== "quality" && tab !== "reconcile" && !activeSqlReplay && scopeFilters.length > 0 && !scopeDataset.rows.length && <div className="workspace-notice" role="status">
                   <Filter size={20} /><div><strong>当前条件没有匹配的数据</strong><p>放宽联动筛选，或恢复全部记录后继续分析。</p></div>
                   <button className="button subtle" onClick={() => changeScope([])}><RotateCcw size={15} />重置筛选</button>
                 </div>}
                 <div id="workspace-panel" className="workspace-page-content" data-page={currentPage} role="region" aria-label={pageInfo.title}>
+                {tab === "reconcile" && <Suspense fallback={<ToolLoading />}><LazyReconciliation key={`${dataset.id}:${receiptDemo}`} receiptDemo={receiptDemo} dataset={dataset} library={library} documents={tools.documents} onReadPhoto={accept => {
+                  reconcilePhotoTarget.current = accept;
+                  setDialog("reconcile-image");
+                }} /></Suspense>}
+                {tab === "dashboard" && <Suspense fallback={<ToolLoading />}><LazyDashboard key={dataset.id}
+                  board={tools.dashboard} current={scopeDataset} profile={profile} filters={scopeFilters} activePlan={activePlan} pins={pins}
+                  onChange={dashboard => setTools(previous => ({ ...previous, dashboard }))}
+                  onInspect={selection => { setEvidence(selection); setEvidenceFilter(null); setDialog("evidence"); }}
+                  onExport={(name, content) => { download(name, content, "text/markdown;charset=utf-8"); setToast("已导出当前仪表盘结果"); }}
+                /></Suspense>}
+                {tab === "sql" && <Suspense fallback={<ToolLoading />}><LazySqlWorkbench key={dataset.id + (activeSqlReplay?.id ?? "")}
+                  dataset={dataset} profile={profile} filters={activeSqlReplay?.filters ?? scopeFilters} rows={activeSqlReplay?.inputRows ?? scopeDataset.rows.length} chart={activePlan}
+                  marker={dataMarker} replay={activeSqlReplay} onLeaveReplay={() => setSqlReplay(null)} onCapture={saveSqlToReport}
+                  onSource={selection => { setEvidence(selection); setEvidenceFilter(null); setDialog("evidence"); }}
+                  onExport={(name, content) => { download(name, content, "text/csv;charset=utf-8"); setToast("已导出 SQL 查询结果"); }}
+                /></Suspense>}
                 {tab === "overview" && (
                   <>
                     <AnalysisLaunch key={dataset.id} home fields={dataset.columns} scopeLabel={`${scopeDataset.rows.length.toLocaleString()} 条记录${scopeFilters.length ? " · 已筛选" : " · 全部数据"}`} questions={starters} model={!!visitorModel} busy={busy} onAsk={text => { setPreviewFirst(true); void ask(text, true); }} />
+                    <ActiveInsights dataset={dataset} profile={profile} filters={scopeFilters}
+                      onQuality={() => navigatePage("quality")}
+                      onDiagnostic={comparison => {
+                        setTools(previous => ({ ...previous, diagnostic: { ...previous.diagnostic, date: comparison.date, metric: comparison.metric, dimension: comparison.dimension, current: comparison.current, previous: comparison.previous } }));
+                        navigatePage("diagnostics");
+                      }} />
+                    <ReceiptDemoLink />
                     <div className="overview-section-heading"><h2>数据概况</h2><span>{scopeFilters.length ? "当前筛选范围" : "全部记录"}<i />{formatNumber(scopeDataset.rows.length)} 条数据</span></div>
                     <div className="metric-grid">
                       <div className="metric-card">
@@ -1603,7 +1748,7 @@ export default function Home() {
                         </p>
                       </div>
                     </div>
-                    <WorkspaceHome onNavigate={navigatePage} rows={scopeDataset.rows.length} issues={profile.missing + profile.duplicates + quality.invalid} analyses={reportItems.length} recent={recentPages}
+                    <WorkspaceHome onNavigate={navigatePage} rows={scopeDataset.rows.length} issues={profile.missing + profile.duplicates + quality.invalid} analyses={reportItems.length} recent={recentPages} diagnosticPlan={tools.workflow.plan}
                       collection={<AnalysisCollection current={scopedPlan} entries={entries} pins={pins} onOpen={openAnalysis} onReport={() => navigatePage("reports")} />}
                       templates={<AnalysisTemplates key={dataset.id} dataset={dataset} profile={profile} onApply={applyTemplate} onUndo={configUndo?.label === "模板应用" && configUndo.after === configurationKey(currentSnapshot()) ? undoConfiguration : undefined} />} />
                   </>
@@ -1615,7 +1760,7 @@ export default function Home() {
                         <h2>可视化探索</h2>
                         <span>选择维度与指标，点击图表核对来源</span>
                       </div>
-                      <button
+                      <div className="dashboard-actions"><button type="button" className="text-button" onClick={() => navigatePage("dashboard")}><LayoutDashboard size={15} />打开仪表盘</button><button
                         className="text-button"
                         onClick={() => {
                           setAssistant(true);
@@ -1625,7 +1770,7 @@ export default function Home() {
                       >
                         <Sparkles size={14} />
                         自定义分析
-                      </button>
+                      </button></div>
                     </div>
                     <div className="overview-chart-layout">
                     <section className={`chart-card main-chart-card${chartSettingsOpen ? "" : " chart-settings-collapsed"}`}>
@@ -1663,7 +1808,7 @@ export default function Home() {
                         <div className="sql-panel" id="chart-sql-detail">
                           <div>
                             <Code2 size={14} />
-                            分析口径<span>只读示意</span>
+                            分析口径<span>只读示意</span><button className="text-button" onClick={() => navigatePage("sql")}>用 SQL 工作台核对</button>
                           </div>
                           <pre>{result.sql}</pre>
                         </div>
@@ -1801,6 +1946,13 @@ export default function Home() {
                       onChange={(patch) =>
                         setTools((previous) => ({ ...previous, ...patch }))
                       }
+                      onRememberAliases={(additions) => {
+                        const next = addFieldAliases(dictionary, dataset.columns, additions);
+                        pendingAliasSave.current = { datasetId: dataset.id, additions };
+                        changeScope(scopeFilters);
+                        setDictionary(next);
+                        setToast("正在保存所选字段别名");
+                      }}
                       onInspect={(source, title) => {
                         setEvidence({ title, dataset: source });
                         setEvidenceFilter(null);
@@ -1808,7 +1960,7 @@ export default function Home() {
                       }}
                       onExport={(name, text) => {
                         download(name, text, "text/markdown;charset=utf-8");
-                        setToast("已导出完整分析报告与来源口径");
+                        setToast("文件已导出");
                       }}
                       onOpenDiagnostic={(plan) => {
                         setTools((previous) => ({
@@ -1911,7 +2063,8 @@ export default function Home() {
                         </div>
                       </div>
                     </section>
-                    <QualityAudit key={dataset.id} dataset={dataset} profile={profile} onExport={data => download(data.name, toCSV(data), "text/csv;charset=utf-8")} />
+                    <QualityAudit key={dataset.id} dataset={dataset} profile={profile} onCorrect={saveQualityCorrections}
+                      onExport={data => download(data.name, "file" in data ? data.file : toCSV(data), "text/csv;charset=utf-8")} />
                     <BusinessRules key={`rules-${dataset.id}`} dataset={dataset} rules={tools.rules || []}
                       onChange={rules => setTools(previous => ({ ...previous, rules }))}
                       onInspect={index => { setEvidence({ title: `业务规则 · 第 ${index + 1} 条完整记录`, sourceRow: index + 1, description: "当前记录触发了所选业务规则。请结合完整字段核对原因；记录序号对应整个当前数据集，不受分析筛选影响。", dataset: { ...dataset, rows: [dataset.rows[index]] } }); setEvidenceFilter(null); setDialog("evidence"); }}
@@ -1953,6 +2106,7 @@ export default function Home() {
                                         ? "日期"
                                         : "文本"}
                                   </span>
+                                  {f.typeReason && <span className="field-type-reason">{f.typeReason === "precision" ? "原值超出数值精度" : "保留前导零"}</span>}
                                 </td>
                                 <td className={f.missing ? "amber-text" : ""}>
                                   {f.missing}
@@ -2010,18 +2164,20 @@ export default function Home() {
                 onSave={() => void saveCurrentCopy()} onOpen={id => void openLibraryCopy(id)}
                 onDelete={id => void removeLibraryCopy(id)} onUndo={() => void undoRemoveCopy()}
                 onRefresh={() => void refreshLibrary()} onImport={() => { setError(""); setDialog("upload"); }}
-                onFile={file => void uploadFile(file)} onAnalyze={() => navigatePage("charts")}
+                onFiles={uploadFiles} onAnalyze={() => navigatePage("charts")}
                 onDownload={() => download(dataset.name.replace(/\.[^.]+$/, "") + ".csv", toCSV(dataset), "text/csv;charset=utf-8")}
               />
             </>)}
             {view === "reports" && (
               <ReportCenter draft={reportDraft} basis={reportBasis} saved={saved && !storageError} onDraft={updateDraft} onPresent={() => setPresenting(true)} dataset={dataset} profile={profile} items={reportItems} selected={selectedReports} rules={tools.rules || []}
+                validSql={validSql} selectedSql={selectedSql} onReplaySql={replaySql} onSqlInput={showSqlInput}
                 onToggle={toggleReport}
                 onSelectAll={all => updateDraft({ omitted: all ? [] : reportItems.map(item => item.key) })}
-                onPreview={previewReport} onExport={exportReport} onReview={() => navigatePage("quality")}
+                onPreview={previewReport} onExport={exportReport} onVerify={() => setDialog("report-verify")} onReview={() => navigatePage("quality")}
                 onOpen={plan => { openAnalysis(plan); navigatePage("charts"); }}
                 onEvidence={plan => {
-                  setEvidence({ title: plan.title + " · 来源记录", plan, dataset: filterDataset(dataset, filtersForPlan(plan)) });
+                  setEvidence({ title: plan.title + " · 来源记录", plan, ...chartSourceSlice(dataset, profile, plan),
+                    reportTrace: { source: dataset, marker: dataMarker } });
                   setEvidenceFilter(null); setDialog("evidence");
                 }} />
             )}
@@ -2402,7 +2558,9 @@ export default function Home() {
           {toast}
         </div>
       )}
-      {presenting && <ReportPresentation title={reportDraft.title} items={selectedReports} dataset={dataset} profile={profile} onClose={() => setPresenting(false)} />}
+      {presenting && <Suspense fallback={<Modal title="正在准备报告演示" onClose={() => setPresenting(false)}><ToolLoading /></Modal>}>
+        <LazyReportPresentation title={reportDraft.title} items={selectedReports} sqlEvidence={selectedSql} dataset={dataset} profile={profile} onClose={() => setPresenting(false)} />
+      </Suspense>}
       {dialog === "search" && <Modal title="查找工作空间功能" className="workspace-search-modal" onClose={() => setDialog(null)}><WorkspaceSearch actions={workspaceActions} /></Modal>}
       {dialog === "evidence" && evidence && (
         <Modal
@@ -2438,7 +2596,17 @@ export default function Home() {
                   }
                 : undefined
             }
-            onExport={(data) => {
+            onExport={async (data) => {
+              if (evidence.reportTrace && evidence.plan) {
+                try {
+                  const { source, marker } = evidence.reportTrace;
+                  const file = await backgroundTask<Blob>("report-chart-trace", { dataset: source, profile, plan: evidence.plan, marker, reference: chartReference(evidence.plan) });
+                  const name = evidence.plan.title.slice(0, 80);
+                  download(`${name}_图表复算明细.csv`, file, "text/csv;charset=utf-8");
+                  setToast("已导出图表复算明细");
+                } catch (error) { setToast(error instanceof Error ? error.message : "图表复算明细导出失败。"); }
+                return;
+              }
               download(
                 `来源明细_${data.name}`,
                 toCSV(data),
@@ -2487,7 +2655,7 @@ export default function Home() {
           onClose={() => setDialog(null)}
         >
           <DeliveryCenter
-            analysisCount={selectedReports.length}
+            analysisCount={reportCount}
             onPreview={previewReport}
             onHTML={exportPrintableReport}
             onMarkdown={exportMarkdown}
@@ -2518,6 +2686,13 @@ export default function Home() {
               setToast("分析配置已恢复，原始数据保持不变");
             }}
           />
+        </Modal>
+      )}
+      {dialog === "report-verify" && (
+        <Modal className="evidence-modal" title="图表复算核验"
+          subtitle="用收到的复算明细重算报告中的图表，找出数值和记录数的差异。"
+          onClose={() => setDialog(null)}>
+          <Suspense fallback={<ToolLoading />}><LazyReportProofReview /></Suspense>
         </Modal>
       )}
       {dialog === "report-preview" && (
@@ -2555,6 +2730,27 @@ export default function Home() {
           </div>
         </Modal>
       )}
+      {dialog === "image-import" && (
+        <Modal title="从表格图片导入" className="image-import-modal" onClose={() => setDialog(null)}>
+          <Suspense fallback={<ToolLoading />}>
+            <LazyImageImport onImport={(data, profile) => setNewDataset(data, profile)} />
+          </Suspense>
+        </Modal>
+      )}
+      {dialog === "reconcile-image" && currentPage === "reconcile" && (
+        <Modal title="从图片读取对账基准表" subtitle="可上传表格截图，也可使用合成票据与登记表体验对账。" className="image-import-modal" onClose={() => {
+          reconcilePhotoTarget.current = null;
+          setDialog(null);
+        }}>
+          <Suspense fallback={<ToolLoading />}>
+            <LazyImageImport destination="reconcile" onImport={async (data, _, image) => {
+              reconcilePhotoTarget.current?.(data, image);
+              reconcilePhotoTarget.current = null;
+              setDialog(null);
+            }} />
+          </Suspense>
+        </Modal>
+      )}
       {dialog === "upload" && (
         <Modal
           title="让数据，开始新的对话。"
@@ -2571,7 +2767,7 @@ export default function Home() {
             onDrop={(e) => {
               e.preventDefault();
               setDrag(false);
-              void uploadFile(e.dataTransfer.files[0]);
+              uploadFiles(e.dataTransfer.files);
             }}
           >
             <span>
@@ -2585,7 +2781,7 @@ export default function Home() {
             >
               选择本机文件 <ArrowRight size={14} />
             </button>
-            <small>最多 {FILE_SIZE_LABEL} · 20,000 行 · 80 个字段</small>
+            <small>可合并同结构文件 · 最多 {IMPORT_BATCH_LIMIT} 份、合计 {FILE_SIZE_LABEL} · 20,000 行 · 80 个字段</small>
           </div>
           {error && (
             <p className="error-message" role="alert">
@@ -2599,6 +2795,10 @@ export default function Home() {
               文件保存在本机浏览器。模型模式会发送字段摘要（含部分分类值），不会发送完整数据表。导入新数据前会自动保留当前工作，可在“我的数据集”重新打开。
             </p>
           </div>
+          <button className="scenario-card image-import-entry" onClick={() => setDialog("image-import")}>
+            <ScanLine size={22} aria-hidden="true" />
+            <span><strong>从表格图片导入</strong><small>识别截图，校对单元格后再导入</small></span>
+          </button>
           <div className="sample-link">
             <span>还没有准备好数据？</span>
             <div className="scenario-grid">

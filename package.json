@@ -12,12 +12,21 @@
     "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
-    "test": "node scripts/test-core.mjs && node scripts/test-exploration.mjs && node scripts/test-workspace-kit.mjs && node scripts/test-copilot.mjs && node scripts/test-diagnostics.mjs && node scripts/test-intelligence.mjs && node scripts/test-visitor-api.mjs && node scripts/test-workspace-regressions.mjs && node scripts/test-local-assistant.mjs && node scripts/test-chart-presentation.mjs && node scripts/test-data-preview.mjs && node scripts/test-quality-audit.mjs && node scripts/test-workspace-navigation.mjs && node scripts/test-business-rules.mjs && node scripts/test-workspace-snapshot.mjs && node scripts/test-product-workflows.mjs",
+    "test": "node scripts/test-core.mjs && node scripts/test-exploration.mjs && node scripts/test-workspace-kit.mjs && node scripts/test-copilot.mjs && node scripts/test-diagnostics.mjs && node scripts/test-intelligence.mjs && node scripts/test-visitor-api.mjs && node scripts/test-workspace-regressions.mjs && node scripts/test-local-assistant.mjs && node scripts/test-chart-presentation.mjs && node scripts/test-data-preview.mjs && node scripts/test-quality-audit.mjs && node scripts/test-workspace-navigation.mjs && node scripts/test-business-rules.mjs && node scripts/test-workspace-snapshot.mjs && node scripts/test-product-workflows.mjs && node scripts/test-image-import.mjs && node scripts/test-reconcile.mjs && node scripts/test-sql-analysis.mjs && node scripts/test-excel-export.mjs",
     "typecheck": "tsc --noEmit",
     "test:http": "node scripts/test-http.mjs",
     "test:exploration": "node scripts/test-exploration.mjs",
     "test:kit": "node scripts/test-workspace-kit.mjs",
     "test:copilot": "node scripts/test-copilot.mjs",
+    "test:image-import": "node scripts/test-image-import.mjs",
+    "eval:image-import": "node scripts/eval-image-import.mjs",
+    "eval:reconcile-candidates": "node scripts/eval-reconcile-candidates.mjs",
+    "eval:campus-trial": "node scripts/eval-campus-trial.mjs",
+    "eval:local-ocr": "node scripts/eval-local-ocr.mjs",
+    "eval:web-entry": "node scripts/benchmark-web-entry.mjs",
+    "verify:production": "node scripts/verify-production.mjs",
+    "eval:retrieval": "node scripts/eval-knowledge-retrieval.mjs",
+    "eval:semantic": "node scripts/eval-semantic-knowledge.mjs",
     "eval:model": "node scripts/eval-model.mjs",
     "check:submission": "node scripts/check-submission.mjs",
     "check:source": "node scripts/scan-review-source.mjs",
@@ -26,12 +35,18 @@
     "test:diagnostics": "node scripts/test-diagnostics.mjs",
     "test:intelligence": "node scripts/test-intelligence.mjs",
     "eval:intelligence": "node scripts/eval-intelligence.mjs",
+    "eval:workflow-review": "node scripts/eval-workflow-review.mjs",
     "test:http:intelligence": "node scripts/test-intelligence-http.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
+    "@duckdb/duckdb-wasm": "1.33.1-dev57.0",
     "@hookform/resolvers": "^5.7.1",
+    "@huggingface/transformers": "4.3.2",
     "@shadcn/react": "^0.3.0",
+    "@tesseract.js-data/chi_sim": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "apache-arrow": "17.0.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "cmdk": "^1.1.1",
@@ -52,7 +67,9 @@
     "recharts": "^3.8.0",
     "sonner": "^2.0.8",
     "tailwind-merge": "3.6.0",
+    "tesseract.js": "7.0.0",
     "vaul": "^1.1.2",
+    "write-excel-file": "4.1.17",
     "zod": "^3.25.76"
   },
   "devDependencies": {
@@ -71,6 +88,7 @@
     "json-rpc-2.0": "1.7.1",
     "raw-body": "3.0.2",
     "react-server-dom-webpack": "19.2.6",
+    "sharp": "0.35.4",
     "tailwindcss": "4.2.1",
     "tw-animate-css": "^1.4.0",
     "typescript": "5.9.3",
@@ -85,3 +103,4 @@
     }
   }
 }
+

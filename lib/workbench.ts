@@ -121,6 +121,12 @@ export const workflowPlanSchema = z
     current: periodSchema,
     previous: periodSchema,
     knowledgeIds: z.array(z.string().min(1).max(80)).max(4),
+    groupConfirmations: z.array(z.object({
+      phrase: z.string().trim().min(1).max(2000),
+      field: z.string().min(1).max(100),
+      modelField: z.string().min(1).max(100).optional(),
+      dictionaryField: z.string().min(1).max(100).optional(),
+    }).strict()).min(1).max(3).optional(),
   })
   .strict();
 export type WorkflowPlan = z.infer<typeof workflowPlanSchema>;
@@ -139,6 +145,10 @@ export function validateWorkflowPlan(
     new Set(p.dimensions).size !== p.dimensions.length
   )
     throw new Error("计划使用了不存在、重复或类型不符的字段。");
+  if (p.groupConfirmations && (p.groupConfirmations.length !== p.dimensions.length ||
+      p.groupConfirmations.some((item, i) => item.field !== p.dimensions[i]))) {
+    throw new Error("已确认的分组与当前计划不一致。");
+  }
   if (
     p.current.start > p.current.end ||
     p.previous.start > p.previous.end ||
@@ -153,7 +163,11 @@ export function validateWorkflowPlan(
     throw new Error("计划引用了无效的知识片段。");
   return p;
 }
-export type WorkflowState = { question: string; plan: WorkflowPlan | null };
+export type WorkflowState = {
+  question: string;
+  plan: WorkflowPlan | null;
+  history?: { question: string; plan: WorkflowPlan }[];
+};
 export function restoreWorkflow(
   value: unknown,
   profile: Profile,
@@ -163,12 +177,25 @@ export function restoreWorkflow(
       .object({
         question: z.string().max(2000),
         plan: workflowPlanSchema.nullable(),
+        history: z.array(z.object({
+          question: z.string().max(2000),
+          plan: workflowPlanSchema,
+        }).strict()).max(5).optional(),
       })
       .strict()
       .parse(value);
     return {
       question: v.question,
       plan: v.plan ? validateWorkflowPlan(v.plan, profile) : null,
+      ...(v.plan && v.history?.length ? {
+        history: v.history.flatMap(entry => {
+          try {
+            return [{ question: entry.question, plan: validateWorkflowPlan(entry.plan, profile) }];
+          } catch {
+            return [];
+          }
+        }),
+      } : {}),
     };
   } catch {
     return { question: "", plan: null };

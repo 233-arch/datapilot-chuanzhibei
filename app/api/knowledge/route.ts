@@ -1,15 +1,16 @@
 import { knowledgeRequestSchema, answerKnowledge } from "@/lib/knowledge-model";
-import { requestModelConfig } from "@/lib/model-config";
+import { rejectModelRequest, requestModelConfig } from "@/lib/model-config";
 import { acquireAssistant } from "@/lib/assistant-guard";
+import { modelProviderResponse } from "@/lib/model-tool";
 export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const { config, response: configError } = requestModelConfig(request);
-  if (configError) return configError;
+  if (configError) return rejectModelRequest(request, configError, 18000);
   if (!config.key)
-    return Response.json(
+    return rejectModelRequest(request, Response.json(
       { error: "AI 功能需自行接入 API，请在工作空间设置中配置；可以先查看本机检索片段。" },
       { status: 409, headers: { "Cache-Control": "no-store" } },
-    );
+    ), 18000);
   let input;
   try {
     const text = await request.text();
@@ -30,6 +31,8 @@ export async function POST(request: Request) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
+    const unavailable = modelProviderResponse(error, "本机检索结果可继续查看。");
+    if (unavailable) return unavailable;
     return Response.json(
       {
         error:

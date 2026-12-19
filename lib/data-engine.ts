@@ -2,12 +2,15 @@
 export type Cell = string | number | null;
 export type DataRow = Record<string, Cell>;
 export type FieldType = "number" | "date" | "text";
+export type QualityChange = { row: number; field: string; before: Cell; after: string };
+export type QualityRevision = { sourceName: string; changes: QualityChange[] };
 export type Field = {
   name: string;
   description?: string;
   aliases?: string[];
   unit?: string;
   type: FieldType;
+  typeReason?: "leading-zero" | "precision";
   missing: number;
   invalid: number;
   unique: number;
@@ -24,6 +27,9 @@ export type Dataset = {
   source: "demo" | "upload";
   createdAt: string;
   types?: Record<string, FieldType>;
+  worksheet?: { name: string; headerRow: number; rowNumbers: number[] };
+  batchSourceColumns?: [file: string, position: string];
+  qualityRevision?: QualityRevision;
 };
 export type Profile = {
   rowCount: number;
@@ -71,23 +77,42 @@ export function validateImportFileSize(bytes: number) {
   if (bytes > LIMITS.bytes)
     throw new Error(`文件超过 ${FILE_SIZE_LABEL}，请拆分后重试。`);
 }
+const decimalSyntax = /^[+-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/u;
+const decimalText = (value: string) => value.trim().replace(/[¥￥$]/g, "");
+export const hasLeadingZero = (value: string) => /^\s*0\d+\s*$/u.test(value);
+
+function decimalKey(value: string) {
+  const [mantissa, exponent = "0"] = value.split(/[eE]/u);
+  const [whole, fraction = ""] = mantissa.replace(/^[+-]/u, "").split(".");
+  const digits = (whole + fraction).replace(/^0+/u, "");
+  if (!digits) return "0";
+  const significant = digits.replace(/0+$/u, "");
+  const power = Number(exponent) - fraction.length + digits.length - significant.length;
+  return `${mantissa.startsWith("-") ? "-" : ""}${significant}e${power}`;
+}
+
+function parseNumericCell(value: Cell): number | "precision" | null {
+  if (value === null || value === "") return null;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) return null;
+    return Number.isInteger(value) && !Number.isSafeInteger(value) ? "precision" : value;
+  }
+  const raw = decimalText(value);
+  if (!decimalSyntax.test(raw)) return null;
+  const notation = raw.replace(/,/g, "");
+  const parsed = Number(notation);
+  if (!Number.isFinite(parsed) || (Number.isInteger(parsed) && !Number.isSafeInteger(parsed))) return "precision";
+  // Common short decimal cells already round trip. Inspect long literals and the subnormal range.
+  if ((notation.length > 15 || (Math.abs(parsed) < 1e-308 && /e/i.test(notation))) &&
+    decimalKey(notation) !== decimalKey(String(parsed))) return "precision";
+  return parsed;
+}
+
+export const exceedsNumericPrecision = (value: Cell) => parseNumericCell(value) === "precision";
+
 export function numeric(value: Cell): number | null {
-  if (
-    value === null ||
-    value === "" ||
-    (typeof value === "string" && !value.trim())
-  )
-    return null;
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  const v = value.trim().replace(/[¥￥$]/g, "");
-  if (
-    !/^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+|\d*\.\d+)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(
-      v,
-    )
-  )
-    return null;
-  const n = Number(v.replace(/,/g, ""));
-  return Number.isFinite(n) ? n : null;
+  const parsed = parseNumericCell(value);
+  return parsed === "precision" ? null : parsed;
 }
 export function isDate(v: Cell): boolean {
   if (typeof v !== "string") return false;
@@ -105,6 +130,7 @@ export function isDate(v: Cell): boolean {
   return Boolean(iso && isDate(iso[1]) && Number.isFinite(Date.parse(v)));
 }
 export function dateBucket(v: string, grain: "day" | "month"): string {
+  if (!isDate(v)) return "日期无效";
   const m = v.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
   if (m)
     return `${m[1]}-${m[2].padStart(2, "0")}${grain === "day" ? "-" + m[3].padStart(2, "0") : ""}`;
@@ -113,11 +139,12 @@ export function dateBucket(v: string, grain: "day" | "month"): string {
     ? d.toISOString().slice(0, grain === "month" ? 7 : 10)
     : v;
 }
-export function parseCSV(input: string, filename = "我的数据.csv"): Dataset {
+export function parseCSVTable(input: string, options?: { preserveWhitespace?: boolean; delimiter?: "," | "\t" | ";"; columnNameLimit?: number }): { columns: string[]; rows: (string | null)[][] } {
   validateImportFileSize(new TextEncoder().encode(input).length);
   const text = input.replace(/^\uFEFF/, "");
-  const first = text.split(/\r?\n/)[0] || "";
-  const delimiter = ["\t", ";", ","]
+  const lineEnd = text.search(/[\r\n]/u);
+  const first = lineEnd < 0 ? text : text.slice(0, lineEnd);
+  const delimiter = options?.delimiter ?? ["\t", ";", ","]
     .map((d) => ({ d, count: first.split(d).length }))
     .sort((a, b) => b.count - a.count)[0].d;
   const grid: string[][] = [];
@@ -153,74 +180,104 @@ export function parseCSV(input: string, filename = "我的数据.csv"): Dataset 
   if (columns.length > LIMITS.columns) throw new Error("最多支持 80 个字段。");
   if (new Set(columns).size !== columns.length)
     throw new Error("存在重名字段，请先为每列设置唯一名称。");
-  if (columns.some((x) => badFields.has(x) || x.length > 100))
-    throw new Error("字段名称不合法或超过 100 个字符。");
+  const columnNameLimit = options?.columnNameLimit ?? 100;
+  if (columns.some((x) => badFields.has(x) || x.length > columnNameLimit))
+    throw new Error(`字段名称不合法或超过 ${columnNameLimit} 个字符。`);
   const rows = grid.slice(1).map((cells, index) => {
     if (cells.length !== columns.length)
       throw new Error(
         `第 ${index + 2} 行有 ${cells.length} 列，表头为 ${columns.length} 列，请检查分隔符。`,
       );
-    const record: DataRow = Object.create(null);
-    columns.forEach((col, i) => {
-      const v = cells[i].trim();
-      record[col] = v === "" ? null : v;
+    return cells.map(original => {
+      const trimmed = original.trim();
+      return trimmed === "" ? null : options?.preserveWhitespace ? original : trimmed;
     });
-    return record;
   });
   if (rows.length > LIMITS.rows) throw new Error("最多支持 20,000 行。");
+  return { columns, rows };
+}
+export function parseCSV(input: string, filename = "我的数据.csv", options?: { preserveWhitespace?: boolean }): Dataset {
+  const { columns, rows } = parseCSVTable(input, options);
   return {
     id: `upload-${Date.now()}`,
     name: filename,
     columns,
-    rows,
+    rows: rows.map(cells => {
+      const row: DataRow = Object.create(null);
+      columns.forEach((name, index) => { row[name] = cells[index]; });
+      return row;
+    }),
     source: "upload",
     createdAt: new Date().toISOString(),
   };
+}
+export function dataColumns(dataset: Dataset): string[] {
+  const sources = dataset.batchSourceColumns;
+  return sources ? dataset.columns.filter(column => !sources.includes(column)) : dataset.columns;
 }
 export function profileDataset(dataset: Dataset): Profile {
   let missing = 0;
   const seen = new Set<string>();
   let duplicates = 0;
+  const comparedColumns = dataColumns(dataset);
+  const sourceColumns = new Set(dataset.batchSourceColumns);
   for (const row of dataset.rows) {
-    const key = JSON.stringify(dataset.columns.map((c) => row[c]));
+    const key = JSON.stringify(comparedColumns.map((c) => row[c]));
     if (seen.has(key)) duplicates++;
     seen.add(key);
   }
   const fields: Field[] = dataset.columns.map((name) => {
-    const values = dataset.rows.map((r) => r[name]);
-    const present = values.filter((v) => v !== null && v !== "");
-    const nums = present.map(numeric).filter((v): v is number => v !== null);
-    const type: FieldType = dataset.types?.[name] || (
-      present.length && present.filter(isDate).length / present.length >= 0.9
-        ? "date"
-        : present.length && nums.length / present.length >= 0.8
-          ? "number"
-          : "text");
-    const count = new Map<string, number>();
-    present.forEach((v) =>
-      count.set(String(v), (count.get(String(v)) || 0) + 1),
-    );
+    const declared = dataset.types?.[name];
+    const inspectNumbers = declared !== "date" && declared !== "text";
+    const inspectDates = declared !== "number" && declared !== "text";
+    const counts = new Map<string, number>();
+    let present = 0, numbers = 0, dates = 0, sum = 0, min = Infinity, max = -Infinity;
+    let typeReason: Field["typeReason"];
+    for (const row of dataset.rows) {
+      const value = row[name];
+      if (value === null || value === "") continue;
+      present++;
+      const key = String(value);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+      const number = inspectNumbers ? parseNumericCell(value) : null;
+      if (!declared && number === "precision") typeReason = "precision";
+      if (!declared && !typeReason && typeof value === "string" && hasLeadingZero(value)) typeReason = "leading-zero";
+      if (typeof number === "number") {
+        numbers++;
+        sum += number;
+        min = Math.min(min, number);
+        max = Math.max(max, number);
+      } else if (inspectDates && isDate(value)) dates++;
+    }
+    const type: FieldType = declared || (!typeReason && present && dates / present >= 0.9 ? "date"
+      : !typeReason && present && numbers / present >= 0.8 ? "number" : "text");
+    const topValues: Field["topValues"] = [];
+    for (const [value, count] of counts) {
+      const index = topValues.findIndex(item => item.count < count);
+      const position = index < 0 ? topValues.length : index;
+      if (position >= 5) continue;
+      topValues.splice(position, 0, { value, count });
+      if (topValues.length > 5) topValues.pop();
+    }
     const field: Field = {
       name,
       type,
-      missing: values.length - present.length,
-      invalid: type === "number" ? present.length - nums.length : type === "date" ? present.filter(v => !isDate(v)).length : 0,
-      unique: count.size,
-      topValues: [...count]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5)
-        .map(([value, count]) => ({ value, count })),
+      ...(typeReason ? { typeReason } : {}),
+      missing: dataset.rows.length - present,
+      invalid: type === "number" ? present - numbers : type === "date" ? present - dates : 0,
+      unique: counts.size,
+      topValues,
     };
-    missing += field.missing;
-    if (type === "number" && nums.length) {
-      field.min = nums.reduce((a, b) => Math.min(a, b), Infinity);
-      field.max = nums.reduce((a, b) => Math.max(a, b), -Infinity);
-      field.mean = nums.reduce((a, b) => a + b, 0) / nums.length;
+    if (!sourceColumns.has(name)) missing += field.missing;
+    if (type === "number" && numbers) {
+      field.min = min;
+      field.max = max;
+      field.mean = sum / numbers;
     }
     return field;
   });
   const completeness = dataset.rows.length
-    ? 100 * (1 - missing / (dataset.rows.length * dataset.columns.length))
+    ? 100 * (1 - missing / (dataset.rows.length * comparedColumns.length))
     : 100;
   return {
     rowCount: dataset.rows.length,
@@ -288,6 +345,20 @@ export function makeDemo(): Dataset {
     createdAt: "2026-10-21T00:00:00Z",
   };
 }
+export const DEFAULT_GROUP_LIMIT = 12;
+
+export function requestedGroupLimit(question: string) {
+  const text = question.normalize("NFKC");
+  const match = /(?:\btop[ -]*|[前后]\s*|(?:展示|显示|列出)\s*)(\d+|[一二两三四五六七八九十]+)/iu.exec(text);
+  if (!match || /^\s*(?:个)?(?:月|年|日|天|周|小时|分钟|季度)/u.test(text.slice(match.index + match[0].length))) return undefined;
+  const value = match[1].replaceAll("两", "二");
+  if (/^\d+$/.test(value)) return Math.max(1, Math.min(30, Number(value)));
+  if (!/^(?:[一二三四五六七八九]|[一二三四五六七八九]?十[一二三四五六七八九]?)$/u.test(value)) return undefined;
+  const digit = (part: string) => part ? "一二三四五六七八九".indexOf(part) + 1 : 0;
+  const [tens, units] = value.split("十");
+  return Math.min(30, units === undefined ? digit(tens) : (digit(tens) || 1) * 10 + digit(units));
+}
+
 export function defaultPlan(profile: Profile): Plan {
   const metric =
     profile.fields.find(
@@ -308,7 +379,7 @@ export function defaultPlan(profile: Profile): Plan {
     aggregate: metric ? "sum" : "count",
     timeGrain: "month",
     sort: group?.type === "date" ? "natural" : "desc",
-    limit: 12,
+    limit: DEFAULT_GROUP_LIMIT,
   };
 }
 /** Limited offline intent recognition; explicitly identified as demo, never a model. */
@@ -353,8 +424,7 @@ export function demoPlan(
   }
   if (/每天|每日|按日/.test(q)) p.timeGrain = "day";
   if (/升序|从低到高|最少/.test(q)) p.sort = "asc";
-  const top = q.match(/(?:top|前)\s*(\d+)/i);
-  if (top) p.limit = Math.max(1, Math.min(30, Number(top[1])));
+  p.limit = requestedGroupLimit(q) ?? p.limit;
   for (const f of profile.fields.filter((x) => x.type === "text")) {
     const v = f.topValues.find((v) => q.includes(v.value.toLowerCase()));
     if (v) {
@@ -489,6 +559,14 @@ export function validatePlan(plan: Plan, profile: Profile): void {
     throw new Error("筛选条件不合法。");
   validateFilters(filtersForPlan(plan), profile.fields);
 }
+export function chartGroup(row: DataRow, plan: Plan, isDateGroup: boolean): string {
+  const value = row[plan.groupBy];
+  if (isDateGroup && value !== null) return dateBucket(String(value), plan.timeGrain);
+  return String(value ?? "未填写");
+}
+export function chartInput(row: DataRow, plan: Plan): number | null {
+  return plan.aggregate === "count" ? 1 : numeric(row[plan.metric]);
+}
 export function executePlan(
   dataset: Dataset,
   profile: Profile,
@@ -501,17 +579,14 @@ export function executePlan(
   >();
   let matchedRows = 0,
     validRows = 0;
-  const date =
-    profile.fields.find((f) => f.name === plan.groupBy)?.type === "date";
+  const date = profile.fields.find((f) => f.name === plan.groupBy)?.type === "date";
   const filters = filtersForPlan(plan);
   for (const row of dataset.rows) {
     if (!matchesFilters(row, filters)) continue;
     matchedRows++;
-    let key = String(row[plan.groupBy] ?? "未填写");
-    if (date && row[plan.groupBy] !== null)
-      key = dateBucket(String(row[plan.groupBy]), plan.timeGrain);
-    const n = plan.aggregate === "count" ? 1 : numeric(row[plan.metric]);
+    const n = chartInput(row, plan);
     if (n === null) continue;
+    const key = chartGroup(row, plan, date);
     validRows++;
     const old = groups.get(key) || {
       sum: 0,
@@ -589,10 +664,13 @@ export function formatNumber(n: number, compact = false): string {
     return `${(n / 10000).toLocaleString("zh-CN", { maximumFractionDigits: 2 })}万`;
   return n.toLocaleString("zh-CN", { maximumFractionDigits: 2 });
 }
+export function csvCellText(value: Cell) {
+  const text = String(value ?? "");
+  return /^[=+@\-\t\r]/.test(text) && !decimalSyntax.test(decimalText(text)) ? "'" + text : text;
+}
 export function toCSV(dataset: Dataset): string {
   const escape = (v: Cell) => {
-    const s = String(v ?? "");
-    const safe = /^[=+@\-\t\r]/.test(s) && numeric(s) === null ? "'" + s : s;
+    const safe = csvCellText(v);
     return /[",\n\r]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
   };
   return (
@@ -612,20 +690,24 @@ export function cleanDataset(
   const types = Object.fromEntries(profileDataset(dataset).fields.map(field => [field.name, field.type]));
   const seen = new Set<string>();
   const rows: DataRow[] = [];
+  const comparedColumns = dataColumns(dataset);
+  const sourceColumns = new Set(dataset.batchSourceColumns);
   for (const original of dataset.rows) {
     const row: DataRow = Object.create(null);
     dataset.columns.forEach((c) => {
       const value = original[c];
+      if (sourceColumns.has(c)) { row[c] = value; return; }
       row[c] = options.trim && typeof value === "string" ? value.trim() : value;
       if (options.fillMissing && types[c] === "text" && (row[c] === null || row[c] === ""))
         row[c] = "未填写";
     });
-    const key = JSON.stringify(dataset.columns.map((c) => row[c]));
+    const key = JSON.stringify(comparedColumns.map((c) => row[c]));
     if (options.deduplicate && seen.has(key)) continue;
     seen.add(key);
     rows.push(row);
   }
-  return { ...dataset, id: `clean-${Date.now()}`, types, rows };
+  const { qualityRevision: _qualityRevision, ...source } = dataset;
+  return { ...source, id: `clean-${Date.now()}`, types, rows };
 }
 export function reportMarkdown(
   dataset: Dataset,
@@ -640,5 +722,7 @@ export function reportMarkdown(
     const scope = filtersForPlan(plan).map(f => `${f.field} ${filterLabels[f.operator]} ${f.value ?? ""}`).join(" 且 ") || "全部记录";
     return `### ${i + 1}. ${safe(plan.title)}\n\n${mode === "model" ? "模型规划" : mode === "demo" ? "本地规则" : "用户选择口径"} · 本地计算\n\n${safe(result.summary)}\n\n${note ? `> ${safe(note)}\n\n` : ""}筛选范围：${safe(scope)}\n\n匹配 ${result.matchedRows} 条 / 有效 ${result.validRows} 条 / 排除 ${result.excluded} 条 · 单位：${safe(result.unit || "未指定")}\n\n| ${safe(plan.groupBy)} | ${safe(plan.aggregate === "count" ? "记录数" : plan.metric)} | 有效记录 |\n| --- | ---: | ---: |\n${result.points.map(p => `| ${safe(p.name)} | ${p.value.toFixed(2)} | ${p.count} |`).join("\n")}\n\n${fence}sql\n${result.sql}\n${fence}\n`;
   }).join("\n");
-  return `# ${safe(dataset.name)} · 数据分析报告\n\n生成时间：${new Date().toISOString()}\n\n## 数据概况\n\n- 数据来源：${dataset.source === "demo" ? "内置合成演示数据" : "用户上传数据"}\n- 记录数：${profile.rowCount}\n- 字段数：${profile.columnCount}\n- 缺失单元格：${profile.missing}\n- 重复记录：${profile.duplicates}\n- 完整率：${profile.completeness.toFixed(2)}%\n\n## 分析结果\n\n${sections}\n## 口径与限制\n\n- 计算结果由确定性聚合引擎生成，非模型估算。\n- 指标缺失和非法数值不参与数值聚合；分组字段缺失显示为“未填写”。\n- 保留原始重复记录，除非用户主动执行清洗。\n- 图表与表格仅包含当前 Top N；每项分析保留自己的筛选条件。\n- 趋势仅描述关联，不推断因果；导出前请核对业务口径。\n`;
+  const revision = dataset.qualityRevision;
+  const revisionLine = revision ? `- 数据修正版源自「${safe(revision.sourceName)}」，本次修正 ${revision.changes.length} 个单元格。\n` : "";
+  return `# ${safe(dataset.name)} · 数据分析报告\n\n生成时间：${new Date().toISOString()}\n\n## 数据概况\n\n- 数据来源：${dataset.source === "demo" ? "内置合成演示数据" : "用户上传数据"}\n${revisionLine}- 记录数：${profile.rowCount}\n- 字段数：${profile.columnCount}\n- 缺失单元格：${profile.missing}\n- 重复记录：${profile.duplicates}\n- 完整率：${profile.completeness.toFixed(2)}%\n\n## 分析结果\n\n${sections}\n## 口径与限制\n\n- 计算结果由确定性聚合引擎生成，非模型估算。\n- 指标缺失和非法数值不参与数值聚合；分组字段缺失显示为“未填写”。\n- 保留原始重复记录，除非用户主动执行清洗。\n- 图表与表格仅包含当前 Top N；每项分析保留自己的筛选条件。\n- 趋势仅描述关联，不推断因果；导出前请核对业务口径。\n`;
 }

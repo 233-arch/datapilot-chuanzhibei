@@ -75,7 +75,7 @@ export async function verifyIntelligenceHttp(base, extraHeaders = {}) {
   const current = { start: "2026-02-01", end: "2026-02-28" },
     previous = { start: "2026-01-01", end: "2026-01-31" };
   const pr = await post("/api/workflow", {
-    question: "比较2026年2月与1月的销售额合计，按地区分解",
+    question: "比较2026年2月与1月的销售额合计，按不同销售区域分解",
     profile,
     filters: [],
     contexts: [{ date: "日期", current, previous }],

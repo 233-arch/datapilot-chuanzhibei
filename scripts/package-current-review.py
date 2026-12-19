@@ -1,28 +1,30 @@
 """Package the verified current working tree, not an older Git HEAD.
 
-Run after build-review-documents.py, document render/QA and current checks.
+Use --source-only for a fresh source snapshot. The complete-materials
+workflow requires build-review-documents.py, document render/QA and checks.
 Does not commit, push, deploy, upload or include any video.
 """
+import argparse
+from datetime import date
 from pathlib import Path
 import hashlib
 import json
 import re
 import shutil
 import subprocess
+import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "outputs"
 VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
-SPECS = json.loads((ROOT / "docs/review-materials-v0.7.0.json").read_text(encoding="utf-8"))
-assert VERSION == SPECS["version"]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--source-only", action="store_true", help="Package the current source tree with an individual file manifest.")
+source_only = parser.parse_args().source_only
 NAME = f"疯狂星期四_DataPilot_v{VERSION}_提交材料_不含视频"
 DEST = OUT / NAME
 DOCS = OUT / "v0.7.0/submission-documents"
-QA = json.loads((DOCS / "document-qa.json").read_text(encoding="utf-8"))
-assert QA["status"] == "passed" and QA["visualReviewCompleted"]
 def digest(data): return hashlib.sha256(data).hexdigest()
-assert QA["contentSha256"] == digest((ROOT / "docs/review-materials-v0.7.0.json").read_bytes())
 def git(*args): return subprocess.check_output(["git", *args], cwd=ROOT)
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -33,12 +35,23 @@ def copy(src, relative):
     shutil.copy2(src, dst)
     return dst
 
-for item in QA["files"]:
-    assert digest((ROOT / item["path"]).read_bytes()) == item["sha256"]
+if source_only:
+    subprocess.run(["node", "scripts/scan-review-source.mjs"], cwd=ROOT, check=True)
+    snapshot_date = date.today().isoformat()
+else:
+    specs_file = ROOT / "docs/review-materials-v0.7.0.json"
+    SPECS = json.loads(specs_file.read_text(encoding="utf-8"))
+    assert VERSION == SPECS["version"]
+    snapshot_date = SPECS["date"]
+    QA = json.loads((DOCS / "document-qa.json").read_text(encoding="utf-8"))
+    assert QA["status"] == "passed" and QA["visualReviewCompleted"]
+    assert QA["contentSha256"] == digest(specs_file.read_bytes())
+    for item in QA["files"]:
+        assert digest((ROOT / item["path"]).read_bytes()) == item["sha256"]
+    tests = (ROOT / "work/submission-20261116-tests.log").read_text(encoding="utf-8-sig")
+    assert len(re.findall(r"^PASS ", tests, re.M)) == 211 and not re.search(r"^FAIL ", tests, re.M)
 scan = json.loads((OUT / "source-scan.json").read_text(encoding="utf-8"))
 assert scan["status"] == "passed"
-tests = (ROOT / "work/submission-20261116-tests.log").read_text(encoding="utf-8-sig")
-assert len(re.findall(r"^PASS ", tests, re.M)) == 211 and not re.search(r"^FAIL ", tests, re.M)
 base = git("rev-parse", "HEAD").decode().strip()
 names = sorted(set(git("ls-files", "--cached", "--others", "--exclude-standard", "-z").decode("utf-8").split("\0")) - {""})
 excluded_roots = {"outputs", "output", "work", "tmp", "node_modules", "dist", ".git", ".next", ".vinext", ".wrangler", ".sites-runtime", ".openai"}
@@ -46,29 +59,43 @@ source_files = []
 for name in names:
     path = ROOT / name
     parts = Path(name).parts
-    if parts[0] in excluded_roots or not path.is_file():
+    if parts[0] in excluded_roots:
+        continue
+    if path.is_symlink() or (path.exists() and ROOT not in path.resolve().parents):
+        raise ValueError(f"Unexpected source path: {name}")
+    if not path.is_file():
         continue
     if path.name.startswith(".env") and path.name != ".env.example":
         raise ValueError("Environment file is not allowed")
     if path.name.startswith(".dev.vars") or path.name in {"team.json", "review.json"} or path.suffix.lower() in {".pem", ".key", ".mp4", ".bundle", ".zip"}:
         raise ValueError(f"Unexpected private/generated file: {name}")
-    if path.is_symlink() or not path.resolve().is_relative_to(ROOT):
-        raise ValueError(f"Unexpected source path: {name}")
     source_files.append((name, path.read_bytes()))
 required = {"app/product-patterns.css", "components/exploration/analysis-collection.tsx", "lib/workspace-backup.ts", "docs/技术文档.md", "package-lock.json", ".env.example"}
 assert required <= {name for name, _ in source_files}
-source_manifest = {"version": VERSION, "snapshotDate": SPECS["date"], "snapshotType": "current-working-tree", "baseGitCommit": base,
-                   "uncommittedChangesIncluded": True, "files": [{"path": n, "bytes": len(b), "sha256": digest(b)} for n, b in source_files]}
+source_manifest = {"version": VERSION, "snapshotDate": snapshot_date, "snapshotType": "current-working-tree", "baseGitCommit": base,
+                   "uncommittedChangesIncluded": bool(git("status", "--porcelain")), "files": [{"path": n, "bytes": len(b), "sha256": digest(b)} for n, b in source_files]}
 source_manifest["sourceFingerprint"] = digest("\n".join(f"{f['path']}\0{f['sha256']}" for f in source_manifest["files"]).encode())
-source = OUT / "DataPilot-source.zip"
-with zipfile.ZipFile(source, "w", zipfile.ZIP_DEFLATED) as z:
-    for name, data in source_files:
-        z.writestr(name, data)
-    z.writestr("SOURCE_MANIFEST.json", json.dumps(source_manifest, ensure_ascii=False, indent=2))
-with zipfile.ZipFile(source) as z:
-    assert z.testzip() is None
-    for f in source_manifest["files"]:
-        assert digest(z.read(f["path"])) == f["sha256"]
+snapshot_name = f"DataPilot-review-source-{snapshot_date}-{source_manifest['sourceFingerprint'][:12]}"
+source = OUT / (snapshot_name + ".zip" if source_only else "DataPilot-source.zip")
+with tempfile.NamedTemporaryFile(dir=OUT, prefix="datapilot-source-", suffix=".tmp", delete=False) as handle:
+    temporary = Path(handle.name)
+try:
+    with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in source_files:
+            z.writestr(name, data)
+        z.writestr("SOURCE_MANIFEST.json", json.dumps(source_manifest, ensure_ascii=False, indent=2))
+    with zipfile.ZipFile(temporary) as z:
+        if z.testzip() is not None or any(digest(z.read(f["path"])) != f["sha256"] for f in source_manifest["files"]):
+            raise ValueError("Source archive failed file verification")
+    temporary.replace(source)
+finally:
+    if temporary.exists():
+        temporary.unlink()
+if source_only:
+    print(json.dumps({"archive": str(source), "files": len(source_files), "bytes": source.stat().st_size,
+                      "sha256": digest(source.read_bytes()), "sourceFingerprint": source_manifest["sourceFingerprint"]}, ensure_ascii=False))
+    raise SystemExit(0)
+
 bundle = OUT / "DataPilot-history.bundle"
 subprocess.run(["git", "bundle", "create", str(bundle), "--all"], cwd=ROOT, check=True)
 subprocess.run(["git", "bundle", "verify", str(bundle)], cwd=ROOT, check=True, capture_output=True)

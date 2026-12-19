@@ -30,6 +30,12 @@
 .launch-field-picker > div:last-child button:hover { border-color: #6d9db4; background: #e7f1f8; }
 
 /* The home is an entry to work, not a wall of feature cards. */
+.home-receipt-demo { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 0 0 24px; padding: 14px 16px; border: 1px solid #d6e4dd; border-radius: 10px; background: #fff; color: var(--accent-ink); text-decoration: none; }
+.home-receipt-demo:hover { border-color: #86ad9b; background: #f6fbf8; }
+.home-receipt-demo:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.home-receipt-demo strong { display: block; font-size: 16px; }
+.home-receipt-description { display: block; margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.home-receipt-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; background: #edf6f0; }
 .collection-search { display: flex; align-items: center; gap: 9px; margin: 16px 22px 8px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); }
 .collection-search:focus-within { border-color: var(--green); box-shadow: 0 0 0 2px #087f6812; }
 .collection-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: var(--ink); }
@@ -183,4 +189,36 @@
   .library-table { min-width: 650px; }
   .library-table th, .library-table td { padding: 12px; }
   .library-row-actions button { min-width: 36px; min-height: 36px; }
+}
+
+/* Final workspace refinements */
+.active-insights { background: #fff; border: 1px solid #dce5e0; border-radius: 14px; padding: 20px; margin: 0 0 20px; }
+.active-insights-heading { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.active-insights-icon { display:grid; place-items:center; width:42px; height:42px; border-radius:11px; color:#176b57; background:#e8f3ed; flex-shrink:0; }
+.active-insights-heading h2 { font-size:19px; font-weight:700; color:#203e37; }
+.active-insights-heading p { font-size:14px; color:#526960; margin-top:4px; }
+.active-insights-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap:12px; }
+.insight-card { min-width:0; display:flex; text-align:left; flex-direction:column; align-items:flex-start; gap:10px; padding:15px; border:1px solid #e0e8e3; background:#fafcfb; border-radius:10px; color:#183f35; cursor:pointer; transition:background .15s,border-color .15s; }
+.insight-card:hover { border-color:#7ea99a; background:#f0f7f3; }
+.insight-card:focus-visible { outline:2px solid #176b57; outline-offset:3px; }
+.insight-label { display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:14px; font-weight:650; color:#376b5a; }
+.insight-label > span { font-size:12px; font-weight:500; color:#536d63; background:#e9f0eb; padding:2px 6px; border-radius:4px; }
+.insight-card > strong { font-size:19px; font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
+.insight-card > small { font-size:14px; line-height:1.55; color:#4c665d; overflow-wrap:anywhere; }
+.insight-card .insight-decrease, .insight-card .insight-caution { color:#9f4e22; }
+.insight-link { margin-top:auto; padding-top:5px; display:flex; align-items:center; gap:5px; color:#176b57; font-size:14px; font-weight:650; }
+.data-preview-export-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.excel-export-control { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.excel-export-feedback { max-width:240px; font-size:13px; color:#42685b; }
+.excel-export-feedback[role="alert"] { color:#9f4e22; }
+.reconcile-review-work { border:1px solid #dde7e1; border-radius:10px; padding:14px; margin:16px 0; background:#fafcfb; }
+.reconcile-review-work > div:first-child { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; font-size:15px; color:#32564a; }
+.reconcile-review-work progress { width:100%; height:12px; accent-color:#176b57; margin:12px 0; }
+.reconcile-review-actions { display:flex; flex-wrap:wrap; gap:8px; }
+@media (max-width: 600px) { .active-insights { padding:15px; } .active-insights-grid { grid-template-columns:1fr; } .insight-card { padding:14px; } }
+@media (min-width: 1000px) {
+  .analysis-launch-home { padding:20px 24px 16px; margin-bottom:18px; }
+  .analysis-launch-home .analysis-launch-form { margin:12px 0 10px; }
+  .analysis-launch-home textarea { min-height:66px; padding-top:12px; }
+  .analysis-launch-home .launch-capability { margin-top:8px; }
 }

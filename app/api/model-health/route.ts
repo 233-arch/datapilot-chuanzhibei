@@ -1,5 +1,5 @@
 import { createPlan } from "@/lib/agent";
-import { requestModelConfig } from "@/lib/model-config";
+import { rejectModelRequest, requestModelConfig } from "@/lib/model-config";
 import { parseCSV, profileDataset, executePlan } from "@/lib/data-engine";
 import { acquireAssistant } from "@/lib/assistant-guard";
 export const dynamic = "force-dynamic";
@@ -9,15 +9,15 @@ const headers = {
 };
 export async function POST(request: Request) {
   const { config, response: configError } = requestModelConfig(request);
-  if (configError) return configError;
+  if (configError) return rejectModelRequest(request, configError);
   if (!config.key)
-    return Response.json(
+    return rejectModelRequest(request, Response.json(
       {
         ok: false,
         message: "请先在工作空间设置中填写你自己的 API Key 与模型 ID。",
       },
       { status: 409, headers },
-    );
+    ));
   const gate = acquireAssistant(request);
   if (gate.response) return gate.response;
   const started = performance.now();

@@ -30,7 +30,8 @@ import {
 import {
   type KnowledgeDocument,
   type Snippet,
-  retrieveKnowledge,
+  createKnowledgeIndex,
+  knowledgeSource,
 } from "@/lib/knowledge";
 import {
   type WorkflowComparison,
@@ -38,11 +39,14 @@ import {
   workflowFacts,
   workflowSource,
   workflowMarkdown,
+  workflowOutcome,
 } from "@/lib/workflow-run";
 import { validateGuide, checkLabels } from "@/lib/explainer";
+import { continueWorkflow, localDimensionDraft, localWorkflowPlan, suggestChangeBreakdown, workflowDimensionBindings, workflowDimensionHints, WorkflowIntentError } from "@/lib/workflow-intent";
+import { type FieldAlias } from "@/lib/workspace-kit";
 import { backgroundTask } from "@/lib/background";
 import { useVisitorModel, visitorModelHeaders } from "@/lib/visitor-model";
-import { ApiAccessNotice } from "./visitor-api";
+import { useSemanticSearch } from "./use-semantic-search";
 type Run = {
   key: string;
   quality: Profile;
@@ -51,12 +55,28 @@ type Run = {
   guide: WorkflowGuide | null;
   guideError: string;
 };
+type PlanningInfo = { mode: "local"; suggested?: boolean } | {
+  mode: "model";
+  completionFormat?: "tool" | "json" | null;
+  latencyMs: number;
+  usage: { input: number | null; output: number | null };
+  resolved: string[];
+};
+type GroupReview = {
+  draft: WorkflowPlan;
+  origin: PlanningInfo;
+  groups: { phrase: string; fixedField?: string; modelField?: string; dictionaryField?: string; matches?: string[]; canRemember: boolean }[];
+  canSuggest: boolean;
+  selections: string[];
+  remember: boolean[];
+};
 export function WorkflowPanel({
   dataset,
   profile,
   filters,
   state,
   onChange,
+  onRememberAliases,
   documents,
   metrics,
   onInspect,
@@ -68,6 +88,7 @@ export function WorkflowPanel({
   filters: FilterClause[];
   state: WorkflowState;
   onChange: (s: WorkflowState) => void;
+  onRememberAliases: (additions: FieldAlias[]) => void;
   documents: KnowledgeDocument[];
   metrics: SavedMetric[];
   onInspect: (source: Dataset, title: string) => void;
@@ -75,15 +96,27 @@ export function WorkflowPanel({
   onOpenDiagnostic: (plan: WorkflowPlan) => void;
 }) {
   const visitorModel = useVisitorModel();
+  const semantic = useSemanticSearch();
+  const resetSemantic = semantic.reset;
   const [busy, setBusy] = useState(false),
     [stage, setStage] = useState(-1),
     [error, setError] = useState(""),
     [run, setRun] = useState<Run | null>(null);
-  const [planningInfo, setPlanningInfo] = useState<{
-    latencyMs: number;
-    usage: { input: number | null; output: number | null };
-  } | null>(null);
+  const [planningInfo, setPlanningInfo] = useState<PlanningInfo | null>(null);
+  const [groupReview, setGroupReview] = useState<GroupReview | null>(null);
+  const [modelPlanFailed, setModelPlanFailed] = useState(false);
+  const [instruction, setInstruction] = useState("");
+  const [followUpFeedback, setFollowUpFeedback] = useState<{ text: string; error?: boolean } | null>(null);
+  const planHeading = useRef<HTMLHeadingElement>(null);
   const controller = useRef<AbortController | null>(null);
+  const groupReviewPanel = useRef<HTMLElement | null>(null);
+  const reviewing = groupReview !== null;
+  useEffect(() => {
+    const panel = groupReviewPanel.current;
+    if (!reviewing || !panel) return;
+    panel.scrollIntoView({ block: "center" });
+    panel.focus({ preventScroll: true });
+  }, [reviewing]);
   const dims = profile.fields.filter((f) => f.type === "text"),
     nums = profile.fields.filter((f) => f.type === "number"),
     dates = profile.fields.filter((f) => f.type === "date");
@@ -95,13 +128,9 @@ export function WorkflowPanel({
         .map((f) => ({ date: f.name, ...periodDefaults(dataset, f.name) })),
     [dataset, profile],
   );
-  const snippets = useMemo(
-    () =>
-      retrieveKnowledge(state.question, documents).map(
-        ({ score, coverage, ...s }) => s,
-      ),
-    [state.question, documents],
-  );
+  const knowledgeIndex = useMemo(() => createKnowledgeIndex(documents), [documents]);
+  const snippets = useMemo(() => knowledgeIndex.search(state.question).map(knowledgeSource), [state.question, knowledgeIndex]);
+  const missingReferences = state.plan?.knowledgeIds.some(id => !snippets.some(source => source.id === id)) ?? false;
   const basis = JSON.stringify({
     dataset: dataset.id,
     fields: profile.fields.map((f) => [
@@ -120,8 +149,11 @@ export function WorkflowPanel({
     setStage(-1);
     setRun(null);
     setError("");
+    setModelPlanFailed(false);
+    setGroupReview(null);
+    resetSemantic();
     return () => controller.current?.abort();
-  }, [basis, visitorModel]);
+  }, [basis, visitorModel, resetSemantic]);
   const canPlan = !!dates.length && !!nums.length && !!dims.length;
   const scope = useMemo(
     () => filterDataset(dataset, filters, profile),
@@ -133,10 +165,100 @@ export function WorkflowPanel({
     setStage(-1);
     setError("");
     setRun(null);
+    setModelPlanFailed(false);
+    setGroupReview(null);
+    resetSemantic();
   }
   function editPlan(p: WorkflowPlan) {
     reset();
-    onChange({ ...state, plan: p });
+    setFollowUpFeedback(null);
+    setPlanningInfo(null);
+    const changedGroups = p.groupConfirmations?.some((item, i) => item.field !== p.dimensions[i]) ||
+      (p.groupConfirmations && p.groupConfirmations.length !== p.dimensions.length);
+    onChange({ ...state, plan: changedGroups ? { ...p, groupConfirmations: undefined } : p });
+  }
+  function followUp(text: string) {
+    if (!state.plan) return;
+    try {
+      const plan = continueWorkflow(state.plan, text, profile);
+      reset();
+      setPlanningInfo({ mode: "local" });
+      setInstruction("");
+      setFollowUpFeedback({ text: `已更新分析口径，保留联动筛选。${state.plan.knowledgeIds.length ? "请按新口径重新核对业务引用。" : ""}确认后再计算。` });
+      onChange({
+        question: state.question,
+        plan,
+        history: [...(state.history ?? []), { question: state.question, plan: state.plan }].slice(-5),
+      });
+      planHeading.current?.focus();
+    } catch (error) {
+      setFollowUpFeedback({ text: (error as Error).message, error: true });
+    }
+  }
+  function restorePreviousPlan() {
+    const entry = state.history?.at(-1);
+    if (!entry) return;
+    reset();
+    setPlanningInfo(null);
+    setInstruction("");
+    setFollowUpFeedback({ text: "已恢复上一步口径，可重新计算。" });
+    onChange({ ...entry, history: state.history?.slice(0, -1) });
+    planHeading.current?.focus();
+  }
+  function reviewGroups(draft: WorkflowPlan, origin: PlanningInfo) {
+    const bindings = workflowDimensionBindings(state.question, dims);
+    if (origin.mode === "model" && bindings.length !== draft.dimensions.length) return false;
+    if (bindings.length > 3) throw new Error("请选择最多三个分解维度。");
+    const proposedGroups = bindings.length ? bindings : [{ phrase: "分解维度", fields: [], byTerm: false }];
+    const hints = workflowDimensionHints(proposedGroups.map(group => group.phrase), dims);
+    const groups = proposedGroups.map(({ phrase, fields }, i) => {
+      const hint = hints.find(item => item.phrase === phrase);
+      return {
+        phrase,
+        fixedField: fields.length === 1 ? fields[0] : undefined,
+        modelField: origin.mode === "model" && fields.length !== 1 ? draft.dimensions[i] : undefined,
+        dictionaryField: hint?.field,
+        matches: hint?.matched,
+        canRemember: bindings.length > 0 && phrase.length > 0 && phrase.length <= 40 && fields.length !== 1,
+      };
+    });
+    const selections = groups.map(({ fixedField, modelField, dictionaryField }) => {
+      if (fixedField) return fixedField;
+      return modelField && dictionaryField === modelField ? modelField : "";
+    });
+    if (origin.mode === "model" && selections.every(value => value) && selections.every((value, i) => value === draft.dimensions[i])) return false;
+    setGroupReview({ draft, origin, groups, canSuggest: bindings.length > 0 && dims.length > 1, selections, remember: groups.map(() => false) });
+    onChange({ ...state, plan: null });
+    return true;
+  }
+  function selectGroup(index: number, field: string) {
+    setGroupReview(current => current && {
+      ...current,
+      selections: current.selections.map((value, i) => i === index ? field : value),
+      remember: current.remember.map((value, i) => i === index ? false : value),
+    });
+    setError("");
+  }
+  function confirmGroups() {
+    if (!groupReview) return;
+    try {
+      const { draft, origin, groups, selections, remember } = groupReview;
+      const plan = validateWorkflowPlan({
+        ...draft,
+        dimensions: selections,
+        groupConfirmations: groups.map(({ phrase, modelField, dictionaryField }, i) => ({
+          phrase, field: selections[i], ...(modelField ? { modelField } : {}), ...(dictionaryField ? { dictionaryField } : {}),
+        })),
+      }, profile, snippets.map(source => source.id));
+      const additions = groups.flatMap(({ phrase, canRemember }, i) =>
+        canRemember && remember[i] ? [{ field: selections[i], alias: phrase }] : []);
+      if (additions.length) onRememberAliases(additions);
+      reset();
+      setPlanningInfo(origin);
+      onChange({ ...state, plan });
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }
   function stop() {
     controller.current?.abort();
@@ -146,13 +268,40 @@ export function WorkflowPanel({
   function active(c: AbortController) {
     return !c.signal.aborted && controller.current === c;
   }
-  async function generate() {
+  async function generate(mode: "local" | "model") {
     reset();
+    setFollowUpFeedback(null);
+    setInstruction("");
     const c = new AbortController();
     controller.current = c;
     setBusy(true);
     setPlanningInfo(null);
     try {
+      const input = { question: state.question, profile, filters, contexts };
+      const suggested = suggestChangeBreakdown(input);
+      if (suggested) {
+        onChange({ question: state.question, plan: suggested });
+        setPlanningInfo({ mode: "local", suggested: true });
+        return;
+      }
+      if (mode === "local") {
+        const draft = localDimensionDraft(input);
+        if (draft && reviewGroups(draft, { mode: "local" })) return;
+        const plan = localWorkflowPlan(input);
+        onChange({ ...state, plan });
+        setPlanningInfo({ mode: "local" });
+        return;
+      }
+      if (!snippets.length) {
+        try {
+          const plan = localWorkflowPlan(input);
+          onChange({ ...state, plan });
+          setPlanningInfo({ mode: "local" });
+          return;
+        } catch (error) {
+          if (!(error instanceof WorkflowIntentError)) throw error;
+        }
+      }
       const r = await fetch("/api/workflow", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...visitorModelHeaders() },
@@ -169,10 +318,13 @@ export function WorkflowPanel({
         }),
       });
       const a = (await r.json()) as {
+        mode: "local" | "model";
+        completionFormat?: "tool" | "json" | null;
         plan: unknown;
         error?: string;
         latencyMs: number;
         usage: { input: number | null; output: number | null };
+        resolved?: string[];
       };
       if (!r.ok) throw new Error(a.error || "计划生成失败。");
       const plan = validateWorkflowPlan(
@@ -181,11 +333,18 @@ export function WorkflowPanel({
         snippets.map((s) => s.id),
       );
       if (active(c)) {
+        const origin: PlanningInfo = a.mode === "local" ? { mode: "local" } : {
+          mode: "model", completionFormat: a.completionFormat, latencyMs: a.latencyMs, usage: a.usage, resolved: a.resolved ?? [],
+        };
+        if (origin.mode === "model" && reviewGroups(plan, origin)) return;
         onChange({ ...state, plan });
-        setPlanningInfo({ latencyMs: a.latencyMs, usage: a.usage });
+        setPlanningInfo(origin);
       }
     } catch (e) {
-      if (active(c)) setError((e as Error).message);
+      if (active(c)) {
+        setError((e as Error).message);
+        setModelPlanFailed(mode === "model");
+      }
     } finally {
       if (controller.current === c) setBusy(false);
     }
@@ -249,8 +408,11 @@ export function WorkflowPanel({
         guideError: "",
       };
       setRun(computed);
+      if (!workflowOutcome(comparisons)?.comparable) {
+        setStage(4);
+        return;
+      }
       if (!visitorModel) {
-        setRun({ ...computed, guideError: "本机计算已完成。AI 解读需先配置你自己的 API。" });
         setStage(4);
         return;
       }
@@ -331,6 +493,10 @@ export function WorkflowPanel({
       );
   }
   const plan = state.plan;
+  const selectedGroups = groupReview?.selections.filter(Boolean) ?? [];
+  const duplicateSelection = new Set(selectedGroups).size < selectedGroups.length;
+  const termBindings = workflowDimensionBindings(state.question, dims).filter(binding => binding.fields.length === 1 &&
+    binding.phrase !== binding.fields[0] && plan?.dimensions.includes(binding.fields[0]));
   let validRun: Run | null = null;
   try {
     if (
@@ -342,14 +508,15 @@ export function WorkflowPanel({
   } catch {
     /* Draft dates and dimensions are validated on confirmation. */
   }
+  const outcome = validRun && workflowOutcome(validRun.comparisons);
+  const guideSkipped = run && (!visitorModel || !workflowOutcome(run.comparisons)?.comparable);
   return (
     <section className="diagnostic-panel workflow-panel">
       <div className="diagnostic-heading">
         <div>
-          <span className="eyebrow">GUIDED ANALYSIS</span>
-          <h2>把一个问题，变成一条分析路线</h2>
+          <h2>多步骤诊断</h2>
           <p>
-            AI规划 → 你确认口径 → 本机逐步计算 → AI选择证据 → 导出可复核报告。
+            确认指标、分组与周期，在本机逐步计算并导出可复核报告。
           </p>
         </div>
         <Sparkles size={25} />
@@ -363,26 +530,20 @@ export function WorkflowPanel({
           disabled={busy}
           onChange={(e) => {
             reset();
+            setInstruction("");
+            setFollowUpFeedback(null);
+            setPlanningInfo(null);
             onChange({ question: e.target.value, plan: null });
           }}
-          placeholder="如：比较最新月份与上月的利润，按地区和产品类别拆解变化"
+          placeholder="如：为什么销售额下降？也可指定周期和分组"
         />
       </label>
       <div className="intelligence-actions">
-        {visitorModel && (
-          <button
-            className="button"
-            disabled={busy || !canPlan || !state.question.trim()}
-            onClick={generate}
-          >
-            {busy && !plan ? (
-              <LoaderCircle size={14} className="spin" />
-            ) : (
-              <Sparkles size={14} />
-        )}
-          生成分析计划
+        <button className="button" disabled={busy || !canPlan || !state.question.trim()} onClick={() => void generate(visitorModel ? "model" : "local")}>
+          {busy && !plan ? <LoaderCircle size={14} className="spin" /> : <Sparkles size={14} />}
+          {visitorModel ? "生成分析计划" : "本机生成分析计划"}
         </button>
-        )}
+        {modelPlanFailed && visitorModel && <button className="button subtle" disabled={busy} onClick={() => void generate("local")}>改用本机生成</button>}
         {busy && (
           <button className="button subtle" onClick={stop}>
             <Square size={13} />
@@ -390,9 +551,10 @@ export function WorkflowPanel({
           </button>
         )}
       </div>
-      <ApiAccessNotice />
       <p className="diagnostic-note">
-        仅支持合计指标的周期比较与最多3个维度分解。字段定义、日期上下文、已有筛选及命中的知识片段会发给模型，完整表格留在本机。分解结果不能证明业务因果。
+        {visitorModel
+          ? "支持合计指标与最多三个分解维度。模型接收字段摘要和相关资料，表格留在本机。"
+          : "请写明合计指标和分解维度。未指定时期时，使用数据最新月份和上月。"}
       </p>
       {!canPlan && (
         <p className="diagnostic-warning">
@@ -404,11 +566,76 @@ export function WorkflowPanel({
           {error}
         </p>
       )}
+      {groupReview && <section ref={groupReviewPanel} tabIndex={-1} className="workflow-plan workflow-group-review" aria-label="确认分组字段">
+        <div className="diagnostic-heading"><div>
+          <h3>确认分组字段</h3>
+          <p>{groupReview.origin.mode === "model"
+            ? "请核对模型选择与字段释义，再选定用于计算的列。"
+            : "已识别指标和周期。请为问题中的分组选定实际列。"}</p>
+        </div></div>
+        <p className="group-review-scope">{groupReview.draft.metric}合计 · 本期 {groupReview.draft.current.start} 至 {groupReview.draft.current.end} · 基期 {groupReview.draft.previous.start} 至 {groupReview.draft.previous.end}</p>
+        {groupReview.canSuggest && <div className="group-review-semantic">
+          {semantic.progress ? <button type="button" className="button secondary" onClick={resetSemantic}>停止推荐</button>
+            : !semantic.results && <button type="button" className="button secondary" onClick={() => void semantic.search({
+              kind: "fields",
+              phrases: [...new Set(groupReview.groups.filter(group => !group.fixedField).map(group => group.phrase))],
+              columns: dims.map(({ name, description, aliases }) => ({ id: name, description, aliases })),
+            })}><Sparkles size={16} />{semantic.error ? "重试本机字段推荐" : "按含义推荐字段"}</button>}
+          {semantic.progress && <p className="diagnostic-note" role="status">{semantic.progress}</p>}
+          {semantic.error && <p className="diagnostic-warning" role="status">{semantic.error}</p>}
+          {semantic.results && <p className="diagnostic-note" role="status">{semantic.results.some(result => result.matches.length)
+            ? "已按字段名和释义生成本机候选，请核对后选用。"
+            : "没有找到足够明确的候选，请直接选择字段。"}</p>}
+        </div>}
+        <div className="group-review-fields">
+          {groupReview.groups.map((group, i) => {
+            const modelDescription = dims.find(field => field.name === group.modelField)?.description;
+            const dictionaryDescription = dims.find(field => field.name === group.dictionaryField)?.description;
+            const suggested = semantic.results?.find(result => result.question === group.phrase)?.matches[0];
+            const suggestedField = suggested && dims.find(field => field.name === suggested.id);
+            const matchesDictionary = !!suggestedField && suggestedField.name === group.dictionaryField;
+            const selected = groupReview.selections[i];
+            const selectedDescription = selected !== group.modelField && selected !== group.dictionaryField && selected !== suggestedField?.name
+              ? dims.find(field => field.name === selected)?.description : undefined;
+            return <div className="group-review-field" key={`${i}-${group.phrase}`}>
+              {group.fixedField ? <p>「{group.phrase}」已对应字段 <strong>{group.fixedField}</strong></p> :
+                <label className="intelligence-label">
+                  为「{group.phrase}」选择字段
+                  <select value={selected} onChange={event => selectGroup(i, event.currentTarget.value)}>
+                    <option value="">请选择实际字段</option>
+                    {dims.map(field => <option key={field.name} value={field.name}>{field.name}</option>)}
+                  </select>
+                </label>}
+              {group.modelField && <p>模型选择 <strong>{group.modelField}</strong>{modelDescription && ` · ${modelDescription}`}</p>}
+              {group.dictionaryField && !matchesDictionary && <p>字段字典匹配 <strong>{group.dictionaryField}</strong>{dictionaryDescription && ` · ${dictionaryDescription}`} · 匹配词 {group.matches?.join("、")}</p>}
+              {!group.fixedField && suggestedField && <div className="group-semantic-suggestion">
+                <p>本机语义候选 <strong>{suggestedField.name}</strong>{suggestedField.description && ` · ${suggestedField.description}`}</p>
+                {matchesDictionary && <p className="group-review-definition">字典匹配词 {group.matches?.join("、")}</p>}
+                {selected !== suggestedField.name && <button type="button" className="button secondary" onClick={() => selectGroup(i, suggestedField.name)}>选用「{suggestedField.name}」</button>}
+              </div>}
+              {selectedDescription && <p className="group-review-definition">{selectedDescription}</p>}
+              {group.canRemember && selected && <label className="group-review-remember">
+                <input type="checkbox" checked={groupReview.remember[i]} onChange={event => {
+                  const checked = event.currentTarget.checked;
+                  setGroupReview(current => current && { ...current, remember: current.remember.map((value, ix) => ix === i ? checked : value) });
+                  setError("");
+                }} />
+                <span>将「{group.phrase}」保存为「{selected}」的别名</span>
+              </label>}
+            </div>;
+          })}
+        </div>
+        {groupReview.remember.some(Boolean) && <p className="diagnostic-note">别名保存在当前数据集的字段字典，之后可修改或移除。</p>}
+        {duplicateSelection && <p className="diagnostic-warning" role="status">每个分组应使用不同的字段。</p>}
+        <div className="intelligence-actions">
+          <button className="button" disabled={busy || !!duplicateSelection || groupReview.selections.some(value => !value)} onClick={confirmGroups}>确认分组字段</button>
+        </div>
+      </section>}
       {plan && (
         <div className="workflow-plan">
           <div className="diagnostic-heading">
             <div>
-              <h3>确认分析口径</h3>
+              <h3 ref={planHeading} tabIndex={-1}>确认分析口径</h3>
               <p>
                 {plan.title} · 当前全局筛选 {filters.length} 项保持生效
               </p>
@@ -466,6 +693,9 @@ export function WorkflowPanel({
                 </label>
               ))}
             </div>
+            {!!termBindings.length && <p className="diagnostic-note">
+              {termBindings.map(binding => `「${binding.phrase}」对应「${binding.fields[0]}」`).join("，")}
+            </p>}
             <div className="period-grid">
               {(["current", "previous"] as const).map((key) => (
                 <div className="workflow-period" key={key}>
@@ -499,13 +729,25 @@ export function WorkflowPanel({
               ))}
             </div>
           </fieldset>
-          {planningInfo && (
+          {plan.groupConfirmations?.length && <p className="diagnostic-note">已确认 {plan.groupConfirmations.map(({ phrase, field }) => `「${phrase}」使用「${field}」`).join("，")}</p>}
+          {planningInfo?.mode === "local" && !plan.groupConfirmations && <p className="diagnostic-note">{planningInfo.suggested
+            ? "已按数据最新月份和上月、以及可用于分组的字段草拟口径。请核对周期和分组。"
+            : "由本机识别字段和周期生成，确认后开始计算。"}</p>}
+          {planningInfo?.mode === "model" && (
             <small className="diagnostic-note">
+              {planningInfo.resolved.length > 0 && `已识别 ${planningInfo.resolved.length} 项口径 · `}
+              {planningInfo.completionFormat === "json" && "结构化重试成功 · "}
               真实模型规划 {planningInfo.latencyMs} ms · tokens{" "}
               {planningInfo.usage?.input ?? "—"} /{" "}
               {planningInfo.usage?.output ?? "—"}
             </small>
           )}
+          {missingReferences && <div className="diagnostic-warning" role="status">
+            <p>计划的部分来源已失效。重新生成计划，或保留计算口径并移除已经找不到的引用。</p>
+            <button className="button subtle" disabled={busy} onClick={() => editPlan({
+              ...plan, knowledgeIds: plan.knowledgeIds.filter(id => snippets.some(source => source.id === id)),
+            })}>移除失效引用</button>
+          </div>}
           {!!plan.knowledgeIds.length && (
             <details>
               <summary>
@@ -526,8 +768,18 @@ export function WorkflowPanel({
                 ))}
             </details>
           )}
+          <form className="workflow-follow-up" onSubmit={event => { event.preventDefault(); followUp(instruction); }}>
+            <label className="intelligence-label" htmlFor="workflow-instruction">在当前口径上继续问</label>
+            <div className="workflow-follow-up-input">
+              <input id="workflow-instruction" maxLength={240} disabled={busy} placeholder="例如：改按渠道、改看利润、改为同比"
+                value={instruction} onChange={event => { setInstruction(event.target.value); setFollowUpFeedback(null); }} />
+              <button className="button secondary" disabled={busy || !instruction.trim()}>预览调整</button>
+              {!!state.history?.length && <button type="button" className="button subtle" disabled={busy} onClick={restorePreviousPlan}>返回上一步口径</button>}
+            </div>
+            {followUpFeedback && <p role={followUpFeedback.error ? "alert" : "status"} className={followUpFeedback.error ? "diagnostic-warning" : "diagnostic-note"}>{followUpFeedback.text}</p>}
+          </form>
           <div className="intelligence-actions">
-            <button className="button" disabled={busy} onClick={execute}>
+            <button className="button" disabled={busy || missingReferences} onClick={execute}>
               <Play size={14} />
               确认口径并逐步执行
             </button>
@@ -554,14 +806,14 @@ export function WorkflowPanel({
               <li
                 key={label}
                 className={
-                  stage > i && !(i === 3 && run?.guideError)
+                  stage > i && !(i === 3 && (run?.guideError || guideSkipped))
                     ? "done"
                     : stage === i
                       ? "active"
                       : ""
                 }
               >
-                {stage > i && !(i === 3 && run?.guideError) ? (
+                {stage > i && !(i === 3 && (run?.guideError || guideSkipped)) ? (
                   <Check size={15} />
                 ) : stage === i && busy ? (
                   <LoaderCircle className="spin" size={15} />
@@ -571,7 +823,9 @@ export function WorkflowPanel({
                 <div>
                   <strong>{label}</strong>
                   <small>
-                    {i === 3 && run?.guideError
+                    {i === 3 && guideSkipped
+                      ? visitorModel ? "有效记录不足，已跳过" : "未接 API · 本机结果可查看"
+                      : i === 3 && run?.guideError
                       ? "未完成，可重试"
                       : stage > i
                         ? "已完成"
@@ -587,6 +841,40 @@ export function WorkflowPanel({
       )}
       {validRun && (
         <div className="workflow-results">
+          {outcome && <section className="workflow-outcome" aria-labelledby="workflow-outcome-title">
+            <header>
+              <div>
+                <h3 id="workflow-outcome-title">变化摘要</h3>
+                <p>{outcome.comparable
+                  ? `${plan?.metric}合计${outcome.total.delta < 0 ? "减少 " : outcome.total.delta > 0 ? "增加 " : "无变化"}${outcome.total.delta ? formatNumber(Math.abs(outcome.total.delta)) : ""}`
+                  : "至少一个周期缺少有效记录，暂不判断变化"}</p>
+              </div>
+              <button type="button" className="button secondary" onClick={() => showSource(validRun.comparisons[0].dimension, "both")}>核对两期记录</button>
+            </header>
+            <p className="diagnostic-note">本期有效 {outcome.total.currentRows.toLocaleString()} 条 · 基期有效 {outcome.total.previousRows.toLocaleString()} 条
+              {outcome.total.missingDates > 0 && ` · 筛选范围内日期无效 ${outcome.total.missingDates} 条`}
+              {outcome.total.excluded > 0 && ` · 两个周期内指标无效 ${outcome.total.excluded} 条`}
+            </p>
+            {plan && <details className="workflow-calculation">
+              <summary>查看计算口径</summary>
+              <ul>
+                <li>先应用工作区的 {filters.length} 项联动筛选。</li>
+                <li>按「{plan.date}」划分本期与基期，求和时排除「{plan.metric}」为空或无效的记录。</li>
+                <li>按 {plan.dimensions.join("、")} 分别计算各组的本期与基期差额，点击分组可核对原始记录。</li>
+              </ul>
+            </details>}
+            {outcome.comparable && <ul className="workflow-outcome-groups">
+              {outcome.changes.flatMap(({ dimension, increase, decline }) => [decline, increase].flatMap(group => group ? [
+                <li key={`${dimension}-${group.delta < 0 ? "down" : "up"}`}>
+                  <button type="button" className="workflow-fact" onClick={() => showSource(dimension, "both", group.name)}>
+                    <span>{dimension} · 最大{group.delta < 0 ? "减少" : "增加"}</span>
+                    <strong className={group.delta < 0 ? "decline" : "increase"}>{group.delta > 0 ? "+" : ""}{formatNumber(group.delta)}</strong>
+                    <span>{group.name} · 查看来源</span>
+                  </button>
+                </li>,
+              ] : []))}
+            </ul>}
+          </section>}
           <div className="scope-summary">
             当前范围 {validRun.quality.rowCount.toLocaleString()} 条 ·
             缺失单元格 {validRun.quality.missing} · 完全重复{" "}
@@ -598,26 +886,26 @@ export function WorkflowPanel({
               <div className="comparison-kpis">
                 <div>
                   <span>基期</span>
-                  <strong>{formatNumber(c.result.previous)}</strong>
+                  <strong>{c.result.previousRows ? formatNumber(c.result.previous) : "无有效记录"}</strong>
                 </div>
                 <div>
                   <span>本期</span>
-                  <strong>{formatNumber(c.result.current)}</strong>
+                  <strong>{c.result.currentRows ? formatNumber(c.result.current) : "无有效记录"}</strong>
                 </div>
                 <div>
                   <span>变化金额</span>
-                  <strong>{formatNumber(c.result.delta)}</strong>
+                  <strong>{outcome?.comparable ? formatNumber(c.result.delta) : "不适用"}</strong>
                 </div>
                 <div>
                   <span>增长率</span>
                   <strong>
-                    {c.result.growth === null
+                    {!outcome?.comparable || c.result.growth === null
                       ? "不适用"
                       : formatNumber(c.result.growth * 100) + "%"}
                   </strong>
                 </div>
               </div>
-              <div className="diagnostic-table">
+              {outcome?.comparable && <><div className="diagnostic-table">
                 <table>
                   <thead>
                     <tr>
@@ -656,6 +944,7 @@ export function WorkflowPanel({
                 预览贡献绝对值最大的8组，导出保留全部{c.result.groups.length}
                 组。
               </small>
+              </>}
               {!!c.result.warnings.length && (
                 <details>
                   <summary>核查提醒 {c.result.warnings.length} 项</summary>
@@ -706,13 +995,13 @@ export function WorkflowPanel({
           {validRun.guideError && (
             <p role="status" className="diagnostic-warning">
               {validRun.guideError} 已计算的结果仍可核对和导出。{" "}
-              <button
+              {visitorModel && <button
                 className="text-button"
-                disabled={busy || !visitorModel}
+                disabled={busy}
                 onClick={retryGuide}
               >
                 重试证据导读
-              </button>
+              </button>}
             </p>
           )}
           <div className="intelligence-actions">

@@ -14,7 +14,9 @@ export type EvidenceSelection = {
   plan?: Plan;
   group?: string;
   sourceRow?: number;
+  sourceRows?: number[];
   description?: string;
+  reportTrace?: { source: Dataset; marker: string };
 };
 export function EvidenceView({
   selection,
@@ -24,7 +26,7 @@ export function EvidenceView({
   onDrill,
 }: {
   selection: EvidenceSelection;
-  onExport: (dataset: Dataset) => void;
+  onExport: (dataset: Dataset) => void | Promise<void>;
   onFilter?: () => void;
   dimensions?: string[];
   onDrill?: (field: string) => void;
@@ -32,15 +34,15 @@ export function EvidenceView({
   const [search, setSearch] = useState(""),
     [page, setPage] = useState(1);
   const [nextDimension, setNextDimension] = useState(dimensions[0] || "");
+  const [exporting, setExporting] = useState(false);
   const dataset = selection.dataset;
-  const rows = dataset.rows.filter(
-    (r) =>
+  const rows = dataset.rows.flatMap((row, index) =>
       !search ||
       dataset.columns.some((c) =>
-        String(r[c] ?? "")
+        String(row[c] ?? "")
           .toLowerCase()
           .includes(search.toLowerCase()),
-      ),
+      ) ? [{ row, index }] : [],
   );
   const plan = selection.plan;
   const valid = plan
@@ -48,6 +50,12 @@ export function EvidenceView({
         (r) => plan.aggregate === "count" || numeric(r[plan.metric]) !== null,
       ).length
     : dataset.rows.length;
+  async function exportRows() {
+    if (exporting) return;
+    setExporting(true);
+    try { await onExport({ ...dataset, rows: rows.map(({ row }) => row) }); }
+    finally { setExporting(false); }
+  }
   return (
     <div className="evidence-view">
       <div className="evidence-summary">
@@ -63,6 +71,7 @@ export function EvidenceView({
       <p className="evidence-caption">
         {selection.description || "这里展示当前筛选和图表分组对应的原始记录，包含被排除的缺失指标，方便核对口径。"}
       </p>
+      {selection.reportTrace && <p className="evidence-caption">复算明细按图表的筛选范围导出，包含分组、指标原值、原表记录序号和计算状态。{selection.reportTrace.source.batchSourceColumns && "合并数据还会带上来源文件和位置。"}</p>}
       <div className="evidence-toolbar">
         <div className="search-box">
           <Search size={14} />
@@ -85,10 +94,11 @@ export function EvidenceView({
           )}
           <button
             className="button subtle"
-            onClick={() => onExport({ ...dataset, rows })}
+            disabled={exporting || (!!selection.reportTrace && !dataset.rows.length)}
+            onClick={() => void exportRows()}
           >
             <Download size={13} />
-            导出明细
+            {exporting ? "正在生成…" : selection.reportTrace ? "导出图表复算明细" : "导出明细"}
           </button>
         </div>
       </div>
@@ -126,9 +136,9 @@ export function EvidenceView({
             </tr>
           </thead>
           <tbody>
-            {rows.slice((page - 1) * 8, page * 8).map((row, index) => (
+            {rows.slice((page - 1) * 8, page * 8).map(({ row, index }, visibleIndex) => (
               <tr key={index}>
-                <td>{selection.sourceRow ?? (page - 1) * 8 + index + 1}</td>
+                <td>{selection.sourceRow ?? selection.sourceRows?.[index] ?? (page - 1) * 8 + visibleIndex + 1}</td>
                 {dataset.columns.map((c) => (
                   <td key={c} className={row[c] === null ? "missing-cell" : ""}>
                     {row[c] === null ? <span>空值</span> : String(row[c])}

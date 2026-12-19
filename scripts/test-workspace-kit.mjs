@@ -5,10 +5,10 @@ import { pathToFileURL } from "node:url";
 import path from "node:path";
 const target = path.resolve("work/kit-tests");
 mkdirSync(target, { recursive: true });
-for (const name of ["data-engine", "agent", "exploration", "business-rules", "report-bundle", "workspace-kit"]) {
+for (const name of ["data-engine", "model-tool", "agent", "exploration", "business-rules", "report-bundle", "workspace-kit", "content-digest", "sql-analysis", "sql-report", "report-markup"]) {
   const source = transpileModule(readFileSync(`lib/${name}.ts`, "utf8"), {
     compilerOptions: { target: ScriptTarget.ES2022, module: ModuleKind.ES2022 },
-  }).outputText.replace(/(["'])\.\/(data-engine|exploration|business-rules)\1/g, '"./$2.mjs"');
+  }).outputText.replace(/(["'])\.\/(data-engine|model-tool|exploration|business-rules|content-digest|sql-analysis|sql-report|report-markup)\1/g, '"./$2.mjs"');
   writeFileSync(path.join(target, `${name}.mjs`), source);
 }
 const e = await import(pathToFileURL(path.join(target, "data-engine.mjs")));
@@ -76,6 +76,21 @@ await test("Dictionary limits untrusted metadata and keeps source statistics", (
     baseProfile.fields.find((f) => f.name === "销售额").aliases,
     undefined,
   );
+});
+await test("Remembering confirmed aliases preserves definitions, ignores repeat saves and rejects conflicts atomically", () => {
+  const phrase = "买家通过什么方式下单";
+  const original = { ...dictionary, 渠道: { description: "买家下单的途径", aliases: [], unit: "" } };
+  const saved = k.addFieldAliases(original, dataset.columns, [{ field: "渠道", alias: ` ${phrase} ` }, { field: "渠道", alias: phrase }]);
+  assert.deepEqual(saved.渠道, { description: "买家下单的途径", aliases: [phrase], unit: "" });
+  assert.deepEqual(saved.销售额, dictionary.销售额);
+  assert.deepEqual(original.渠道.aliases, []);
+  const conflicting = { ...original, 销售额: { ...original.销售额, aliases: ["Ｒｅｖｅｎｕｅ"] } };
+  assert.throws(() => k.addFieldAliases(conflicting, dataset.columns, [
+    { field: "渠道", alias: phrase }, { field: "利润", alias: "revenue" },
+  ]), /已对应字段「销售额」/);
+  assert.deepEqual(conflicting.渠道.aliases, []);
+  const full = { ...original, 渠道: { ...original.渠道, aliases: Array.from({ length: 8 }, (_, i) => `下单方式${i}`) } };
+  assert.throws(() => k.addFieldAliases(full, dataset.columns, [{ field: "渠道", alias: phrase }]), /已有 8 个别名/);
 });
 await test("Alias questions resolve to real fields in demo and retrieval", async () => {
   const answer = await a.createPlan("按地区查看营收", profile, {});

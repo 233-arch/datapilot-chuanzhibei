@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, CalendarDays, Check, ChevronLeft, ChevronRight, Columns3, Download, Hash, RotateCcw, Search, Table2, X } from "lucide-react";
 import { toCSV, type Dataset, type Profile } from "@/lib/data-engine";
+import { ExcelExportButton } from "./excel-export";
 import { isPreviewMissing, previewExport, previewPage, previewRows, type PreviewSort } from "@/lib/data-preview";
 
 export type PreviewView = { query: string; sort: PreviewSort; page: number; pageSize: number; hiddenColumns: string[] };
@@ -46,7 +47,7 @@ function DataPreviewContent({ dataset, profile, viewState, onViewChange, onExpor
   return <section className="data-preview-card" aria-labelledby={`${uid}-title`}>
     <header className="data-preview-heading">
       <div className="data-preview-title"><span className="data-preview-icon"><Table2 size={23} /></span><div><h3 id={`${uid}-title`}>数据明细</h3><p>查找、排序与核对每一条记录</p></div></div>
-      <button type="button" className="data-preview-export" onClick={exportRows} disabled={!matched.length || !columns.length}><Download size={17} />导出当前结果</button>
+      <div className="data-preview-export-actions"><button type="button" className="data-preview-export" onClick={exportRows} disabled={!matched.length || !columns.length}><Download size={17} />导出当前结果</button><ExcelExportButton dataset={() => previewExport(dataset, matched, columns)} types={Object.fromEntries(profile.fields.map(field => [field.name, field.type]))} disabled={!matched.length || !columns.length} /></div>
     </header>
 
     <div className="data-preview-toolbar">

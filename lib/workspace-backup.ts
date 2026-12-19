@@ -1,11 +1,10 @@
 import { profileDataset } from "./data-engine";
 import { restoreSnapshot, snapshotFields, validateStoredDataset, type WorkspaceSnapshot } from "./workspace-snapshot";
+import { sha256 } from "./content-digest";
 
 export const BACKUP_LIMIT = 75 * 1024 * 1024;
 export type BackupPreview = { snapshot: WorkspaceSnapshot; createdAt: string; warnings: string[] };
-async function digest(text: string): Promise<string> {
-  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))), b => b.toString(16).padStart(2, "0")).join("");
-}
+const digest = (text: string) => sha256(new TextEncoder().encode(text));
 export async function createBackup(value: WorkspaceSnapshot): Promise<string> {
   const workspace = snapshotFields(value);
   const body = JSON.stringify(workspace);
@@ -29,6 +28,10 @@ export async function inspectBackup(text: string): Promise<BackupPreview> {
     if (value.workspace[key].length !== snapshot[key].length) warnings.push(`部分${{ entries: "分析记录", pins: "收藏", filters: "筛选" }[key]}不兼容，恢复时会跳过。`);
   }
   if ((value.workspace.tools?.rules?.length || 0) !== snapshot.tools.rules.length) warnings.push("部分业务规则不适用于当前字段，将跳过。");
+  const boardCards = value.workspace.tools?.dashboard?.cards;
+  if (Array.isArray(boardCards) && boardCards.length !== snapshot.tools.dashboard.cards.length) warnings.push("部分仪表盘卡片不适用于当前字段，将跳过。");
+  const sqlEvidence = value.workspace.reportDraft?.sqlEvidence;
+  if (Array.isArray(sqlEvidence) && sqlEvidence.length !== snapshot.reportDraft?.sqlEvidence.length) warnings.push("部分 SQL 查询证据格式不兼容，将跳过。");
   return { snapshot, createdAt: value.createdAt, warnings };
 }
 export function importedSnapshot(snapshot: WorkspaceSnapshot): WorkspaceSnapshot {

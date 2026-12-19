@@ -4,7 +4,7 @@ import { transpileModule, ScriptTarget, ModuleKind } from "typescript";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 const out = path.resolve("work/business-rule-tests"); mkdirSync(out, { recursive: true });
-for (const name of ["data-engine", "business-rules", "diagnostics", "workbench", "knowledge", "workspace-tools"]) {
+for (const name of ["data-engine", "business-rules", "diagnostics", "workbench", "knowledge", "workspace-tools", "dashboard"]) {
   const code = transpileModule(readFileSync(`lib/${name}.ts`, "utf8"), { compilerOptions: { target: ScriptTarget.ES2022, module: ModuleKind.ES2022 } }).outputText.replace(/(["'])\.\/([a-z-]+)\1/g, '"./$2.mjs"');
   writeFileSync(path.join(out, `${name}.mjs`), code);
 }

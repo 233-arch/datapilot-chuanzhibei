@@ -1,6 +1,7 @@
 import { executePlan, filtersForPlan, reportMarkdown, type Dataset, type Plan, type Profile } from "./data-engine";
 import { ruleReport, type BusinessRule } from "./business-rules";
 import type { Dictionary } from "./workspace-kit";
+import { sqlEvidenceMarkdown, type SqlEvidence } from "./sql-report";
 
 export const REPORT_ANALYSIS_LIMIT = 30;
 export type ReportSource = "current" | "pin" | "history";
@@ -36,8 +37,8 @@ export function selectReportAnalyses(items: ReportAnalysis[], omitted: string[])
   return items.filter(item => !excluded.has(item.key)).slice(0, REPORT_ANALYSIS_LIMIT);
 }
 
-export function markdownReport(dataset: Dataset, profile: Profile, analyses: ReportAnalysis[], dictionary: Dictionary, rules: BusinessRule[], meta?: { title: string; version: string; review: string }): string {
-  if (!analyses.length) throw new Error("请至少选择一项分析后再导出报告。");
+export function markdownReport(dataset: Dataset, profile: Profile, analyses: ReportAnalysis[], dictionary: Dictionary, rules: BusinessRule[], meta?: { title: string; version: string; review: string }, sqlEvidence: SqlEvidence[] = []): string {
+  if (!analyses.length && !sqlEvidence.length) throw new Error("请至少选择一项报告内容后再导出。");
   if (analyses.length > REPORT_ANALYSIS_LIMIT) throw new Error("一份报告最多包含 30 项分析。");
   const results = analyses.map(item => ({ ...item, result: executePlan(dataset, profile, item.plan) }));
   const safe = (value: string) => value.replace(/[&<>|`\\\[\]#*]/g, c => `&#${c.charCodeAt(0)};`).replace(/[\r\n]/g, " ");
@@ -45,5 +46,5 @@ export function markdownReport(dataset: Dataset, profile: Profile, analyses: Rep
   const fields = definitions.length ? `\n## 字段字典\n\n| 字段 | 含义 / 别名 | 单位 |\n| --- | --- | --- |\n${definitions.map(([name, value]) => `| ${safe(name)} | ${safe(value.description)} / ${safe(value.aliases.join("、"))} | ${safe(value.unit)} |`).join("\n")}\n` : "";
   const quality = rules.length ? ruleReport(dataset, rules).replace(/^# /, "## ") : "## 业务规则检查\n\n未配置业务规则，尚未进行业务条件检查。基础完整率不能替代业务规则核验。\n";
   const content = reportMarkdown(dataset, profile, results);
-  return `${meta?.title ? content.replace(/^# [^\n]*/, "# " + safe(meta.title)) : content}\n${meta ? `数据标记：${safe(meta.version)} · ${safe(meta.review)}\n` : ""}${fields}\n${quality}`;
+  return `${meta?.title ? content.replace(/^# [^\n]*/, "# " + safe(meta.title)) : content}\n${meta ? `数据标记：${safe(meta.version)} · ${safe(meta.review)}\n` : ""}\n${sqlEvidenceMarkdown(sqlEvidence)}${fields}\n${quality}`;
 }

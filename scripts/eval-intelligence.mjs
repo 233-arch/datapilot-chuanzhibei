@@ -3,6 +3,9 @@ import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { transpileModule, ScriptTarget, ModuleKind } from "typescript";
 import path from "node:path";
+const reportLabel = process.argv[2];
+if (reportLabel && !/^[a-z0-9-]{1,40}$/.test(reportLabel)) throw new Error("Use a lowercase report label with up to 40 letters, digits or hyphens.");
+const reportFile = `outputs/intelligence-evaluation${reportLabel ? `-${reportLabel}` : ""}.json`;
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const config = {
   key: process.env.DATA_MODEL_API_KEY?.trim(),
@@ -18,8 +21,13 @@ const names = [
   "diagnostics",
   "workbench",
   "knowledge",
+  "knowledge-semantic",
+  "knowledge-values",
+  "knowledge-revisions",
+  "knowledge-grounding",
   "model-tool",
   "agent",
+  "workflow-intent",
   "workflow-model",
   "knowledge-model",
 ];
@@ -42,13 +50,14 @@ for (const name of names) {
 }
 hash.update(readFileSync("scripts/eval-intelligence.mjs"));
 const use = (name) => import(pathToFileURL(path.join(out, name + ".mjs")));
-const [e, k, wm, km, d] = await Promise.all(
+const [e, k, wm, km, d, intent] = await Promise.all(
   [
     "data-engine",
     "knowledge",
     "workflow-model",
     "knowledge-model",
     "diagnostics",
+    "workflow-intent",
   ].map(use),
 );
 const dataset = e.parseCSV(readFileSync("docs/samples/innovation.csv", "utf8")),
@@ -72,15 +81,43 @@ const definitions = [
   },
 ];
 const cases = [];
+const localDiagnostics = [];
+let providerRequests = 0;
+const measuredFetch = (...args) => {
+  providerRequests++;
+  return fetch(...args);
+};
 async function run(label, fn) {
+  const before = providerRequests;
   try {
     const actual = await fn();
-    cases.push({ label, passed: true, ...actual });
+    cases.push({ label, passed: true, ...actual, providerRequests: providerRequests - before });
     console.log("PASS " + label);
   } catch (error) {
-    cases.push({ label, passed: false, error: error.message });
+    cases.push({ label, passed: false, error: error.message, providerRequests: providerRequests - before });
     console.log("FAIL " + label + ": " + error.message);
   }
+}
+function checkDiagnostic(plan, expected) {
+  if (plan.metric !== expected.metric || plan.date !== "日期" ||
+      [...plan.dimensions].sort().join() !== [...expected.dimensions].sort().join() ||
+      plan.current.start !== current.start || plan.current.end !== current.end ||
+      plan.previous.start !== previous.start || plan.previous.end !== previous.end)
+    throw new Error("计划口径不匹配：" + JSON.stringify(plan));
+  const results = plan.dimensions.map(dimension => d.comparePeriods(dataset, profile, { ...plan, dimension, filters: expected.filters }));
+  if (results.some(result => Math.abs(result.delta - expected.delta) > 1e-9 ||
+      Math.abs(result.groups.reduce((sum, group) => sum + group.delta, 0) - result.delta) > 1e-9))
+    throw new Error("本机计算未通过独立期望校验。");
+  const actualDelta = results[0].delta;
+  if (!expected.groupDeltas) return { actualDelta };
+  const groupDeltas = Object.fromEntries(plan.dimensions.map((dimension, index) =>
+    [dimension, Object.fromEntries(results[index].groups.map(group => [group.name, group.delta]))]));
+  if (plan.dimensions.join() !== expected.dimensions.join() ||
+      Object.entries(expected.groupDeltas).some(([dimension, groups]) =>
+        !groupDeltas[dimension] || Object.keys(groupDeltas[dimension]).length !== Object.keys(groups).length ||
+        Object.entries(groups).some(([name, delta]) => groupDeltas[dimension][name] !== delta)))
+    throw new Error("分组顺序或逐组差额与独立汇总不一致。");
+  return { actualDelta, groupDeltas };
 }
 for (const c of [
   {
@@ -119,55 +156,61 @@ for (const c of [
     delta: 399,
     knowledge: true,
   },
+  {
+    label: "业务措辞推断两个分解字段",
+    question: "比较2026年2月与1月的销售额合计，按成交区域和商品种类拆解",
+    metric: "销售额",
+    dimensions: ["地区", "产品类别"],
+    filters: [],
+    delta: 3990,
+    expectLocal: true,
+  },
+  {
+    label: "根据字段释义识别购买途径",
+    question: "比较2026年2月与1月的销售额合计，按买家通过什么方式下单拆解",
+    metric: "销售额",
+    dimensions: ["渠道"],
+    filters: [],
+    delta: 3990,
+    requiresModel: true,
+    descriptions: { 地区: "订单发生的地理位置", 产品类别: "商品所属的类别", 渠道: "买家下单的途径，记录线上或线下" },
+  },
+  {
+    label: "保留已指定地区并补全口语分组",
+    question: "比较2026年2月与1月的销售额合计，按地区和买家通过什么方式下单拆解",
+    metric: "销售额",
+    dimensions: ["地区", "渠道"],
+    filters: [],
+    delta: 3990,
+    groupDeltas: { 地区: { 华东: 80, 华南: 3910 }, 渠道: { 线上: 80, 线下: 3910 } },
+    requiresModel: true,
+    descriptions: { 地区: "订单发生的地理位置", 产品类别: "商品所属的类别", 渠道: "买家下单的途径，记录线上或线下" },
+  },
 ]) {
+  const snippets = c.knowledge ? k.retrieveKnowledge("利润合计", definitions).map(k.knowledgeSource) : [];
+  const describedProfile = c.descriptions ? { ...profile, fields: profile.fields.map(field => ({ ...field, description: c.descriptions[field.name] })) } : profile;
+  const input = { question: c.question, profile: describedProfile, filters: c.filters, contexts: [{ date: "日期", current, previous }], snippets };
+  if (!c.requiresModel) {
+    try {
+      const plan = intent.localWorkflowPlan(input);
+      localDiagnostics.push({ label: c.label, passed: true, plan, ...checkDiagnostic(plan, c), expectedDelta: c.delta });
+    } catch (error) {
+      localDiagnostics.push({ label: c.label, passed: false, error: error.message });
+    }
+  }
   await run(c.label, async () => {
-    const snippets = c.knowledge
-      ? k
-          .retrieveKnowledge("利润合计", definitions)
-          .map(({ score, coverage, ...s }) => s)
-      : [];
-    const answer = await wm.createWorkflow(
-      {
-        question: c.question,
-        profile,
-        filters: c.filters,
-        contexts: [{ date: "日期", current, previous }],
-        snippets,
-      },
-      config,
-    );
+    const answer = await wm.createWorkflow(input, config, undefined, measuredFetch);
+    if (c.requiresModel && answer.mode !== "model") throw new Error("未调用模型来推断字段。");
+    if (c.expectLocal && answer.mode !== "local") throw new Error("已识别的常用口语仍依赖模型。");
     const plan = answer.plan;
-    if (
-      plan.metric !== c.metric ||
-      plan.date !== "日期" ||
-      [...plan.dimensions].sort().join() !== [...c.dimensions].sort().join() ||
-      plan.current.start !== current.start ||
-      plan.current.end !== current.end ||
-      plan.previous.start !== previous.start ||
-      plan.previous.end !== previous.end
-    )
-      throw new Error("计划口径不匹配：" + JSON.stringify(plan));
+    const checked = checkDiagnostic(plan, c);
     if (c.knowledge && !plan.knowledgeIds.length)
       throw new Error("未引用检索定义。");
-    const results = plan.dimensions.map((dimension) =>
-      d.comparePeriods(dataset, profile, {
-        ...plan,
-        dimension,
-        filters: c.filters,
-      }),
-    );
-    if (
-      results.some(
-        (r) =>
-          Math.abs(r.delta - c.delta) > 1e-9 ||
-          Math.abs(r.groups.reduce((n, g) => n + g.delta, 0) - r.delta) > 1e-9,
-      )
-    )
-      throw new Error("本机计算未通过独立期望校验。");
     return {
       mode: answer.mode,
+      completionFormat: answer.completionFormat,
       plan,
-      actualDelta: results[0].delta,
+      ...checked,
       expectedDelta: c.delta,
       latencyMs: answer.latencyMs,
       usage: answer.usage,
@@ -180,18 +223,21 @@ for (const c of [
     question: "总体利润率如何计算？",
     docs: definitions,
     status: "answered",
+    requiredQuotes: [/利润合计除以销售额合计/],
   },
   {
     label: "订单去重带原文回答",
     question: "同一订单有多行时，客单价怎么计算？",
     docs: definitions,
     status: "answered",
+    requiredQuotes: [/销售额合计除以订单编号去重数量/],
   },
   {
     label: "退款定义检索回答",
     question: "净收入是否应该扣除退款金额？",
     docs: definitions,
     status: "answered",
+    requiredQuotes: [/必须扣除已成功退款/],
   },
   {
     label: "冲突定义必须提示",
@@ -207,6 +253,7 @@ for (const c of [
       },
     ],
     status: "conflict",
+    requiredQuotes: [/必须扣除已成功退款/, /不扣除任何退款/],
   },
   {
     label: "无业务依据不得补造",
@@ -229,16 +276,24 @@ for (const c of [
       ? k.splitDocuments(c.docs)
       : k
           .retrieveKnowledge(c.question, c.docs)
-          .map(({ score, coverage, ...s }) => s);
+          .map(k.knowledgeSource);
     if (!snippets.length) throw new Error("未检索到测试片段。");
     const a = await km.answerKnowledge(
       { question: c.question, snippets },
       config,
+      undefined,
+      measuredFetch,
     );
+    const actual = { status: a.status, answer: a.answer, citations: a.citations };
     if (a.status !== c.status)
-      throw new Error("预期" + c.status + "，实际" + a.status);
+      throw new Error(`预期 ${c.status}，实际 ${JSON.stringify(actual)}`);
+    if (c.requiredQuotes?.some(pattern => !a.citations.some(citation => pattern.test(citation.quote))))
+      throw new Error(`缺少支持问题的指定原文：${JSON.stringify(actual)}`);
+    if (a.review.claims.some(claim => /[?？]\s*$/u.test(claim.statement)))
+      throw new Error(`将疑问句作为答案：${JSON.stringify(actual)}`);
     return {
       mode: a.mode,
+      completionFormat: a.completionFormat,
       status: a.status,
       answer: a.answer,
       citations: a.citations,
@@ -262,21 +317,24 @@ const report = {
   total: cases.length,
   passed: cases.filter((c) => c.passed).length,
   realModelCases: cases.filter((c) => c.mode === "model").length,
+  completedWithTool: cases.filter((c) => c.completionFormat === "tool").length,
+  completedWithJson: cases.filter((c) => c.completionFormat === "json").length,
+  providerAttemptedCases: cases.filter((c) => c.providerRequests > 0).length,
+  providerRequests,
   syntheticFixtures: true,
   notice:
-    "固定合成样本。9项真实服务检查与1项无命中本机检查，不代表通用准确率或真实用户效果。",
+    "固定合成样本，报告区分本机核对和真实模型请求。结果用于回归检查。",
   cases,
+  localDiagnostics,
 };
 writeFileSync(
-  "outputs/intelligence-evaluation.json",
+  reportFile,
   JSON.stringify(report, null, 2),
 );
 console.log(
   report.passed +
     "/" +
     report.total +
-    " checks passed; " +
-    report.realModelCases +
-    " real model cases.",
+    ` checks passed; ${report.realModelCases} model checks passed after ${report.providerRequests} provider requests. ${reportFile}`,
 );
 if (report.status !== "passed") process.exitCode = 1;

@@ -12,8 +12,10 @@ for (const page of n.workspacePages) {
   const state = n.stateFromPage(page.id);
   assert.equal(n.pageFromState(state.view, state.tab || "charts"), page.id);
 }
-console.log("PASS all nine deep links round-trip through shared workspace state");
-for (const hash of ["", "#", "#/unknown", "#/charts?key=secret", "#/../../settings", "#/<script>", "#/Charts", "#/quality/more"]) assert.equal(n.parseWorkspacePage(hash), null);
+assert.ok(n.workspacePages.some(page => page.id === "reconcile"));
+assert.equal(n.parseWorkspacePage(n.RECEIPT_DEMO_HASH), "reconcile");
+console.log("PASS every deep link, including reconciliation, round-trips through shared workspace state");
+for (const hash of ["", "#", "#/unknown", "#/charts?key=secret", "#/../../settings", "#/<script>", "#/Charts", "#/quality/more", "#/reconcile/other", `${n.RECEIPT_DEMO_HASH}?case=other`]) assert.equal(n.parseWorkspacePage(hash), null);
 console.log("PASS unsupported addresses and injected fragments are rejected");
 for (const [source, next] of Object.entries(n.nextPages)) for (const id of next) {
   assert.notEqual(id, source);

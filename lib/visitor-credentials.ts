@@ -1,6 +1,7 @@
 export const MODEL_PROVIDERS = {
   deepseek: { label: "DeepSeek", url: "https://api.deepseek.com", defaultModel: "deepseek-flash" },
   openai: { label: "OpenAI", url: "https://api.openai.com/v1", defaultModel: "" },
+  dashscope: { label: "阿里云百炼（中国内地）", url: "https://dashscope.aliyuncs.com/compatible-mode/v1", defaultModel: "qwen-plus" },
 } as const;
 export type VisitorModel = { provider: keyof typeof MODEL_PROVIDERS; key: string; model: string };
 

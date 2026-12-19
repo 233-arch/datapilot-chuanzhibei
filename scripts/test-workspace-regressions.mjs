@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import path from "node:path";
 const out = path.resolve("work/workspace-regressions");
 mkdirSync(out, { recursive: true });
-for (const name of ["data-engine", "agent", "workspace-presentation", "visitor-credentials", "visitor-connection"]) {
+for (const name of ["data-engine", "model-tool", "agent", "workspace-presentation", "visitor-credentials", "visitor-connection"]) {
   const code = transpileModule(readFileSync(`lib/${name}.ts`, "utf8"), {
     compilerOptions: { module: ModuleKind.ES2022, target: ScriptTarget.ES2022 },
   }).outputText.replace(/(["'])\.\/([a-z-]+)\1/g, '"./$2.mjs"');

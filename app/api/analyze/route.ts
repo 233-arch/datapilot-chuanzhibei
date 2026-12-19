@@ -1,5 +1,5 @@
 import { createPlan, requestSchema } from "@/lib/agent";
-import { requestModelConfig } from "@/lib/model-config";
+import { rejectModelRequest, requestModelConfig } from "@/lib/model-config";
 import { acquireAssistant } from "@/lib/assistant-guard";
 export const dynamic = "force-dynamic";
 const headers = {
@@ -18,7 +18,7 @@ export async function GET() {
 }
 export async function POST(request: Request) {
   const { config, response: configError } = requestModelConfig(request);
-  if (configError) return configError;
+  if (configError) return rejectModelRequest(request, configError);
   const length = Number(request.headers.get("content-length") || "0");
   if (length > 100000)
     return Response.json({ error: "请求过大。" }, { status: 413, headers });

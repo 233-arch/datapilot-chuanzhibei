@@ -1,15 +1,17 @@
 import { workflowRequestSchema, createWorkflow } from "@/lib/workflow-model";
-import { requestModelConfig } from "@/lib/model-config";
+import { rejectModelRequest, requestModelConfig } from "@/lib/model-config";
 import { acquireAssistant } from "@/lib/assistant-guard";
+import { modelProviderResponse } from "@/lib/model-tool";
+import { WorkflowIntentError } from "@/lib/workflow-intent";
 export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const { config, response: configError } = requestModelConfig(request);
-  if (configError) return configError;
+  if (configError) return rejectModelRequest(request, configError);
   if (!config.key)
-    return Response.json(
+    return rejectModelRequest(request, Response.json(
       { error: "AI 功能需自行接入 API，请在工作空间设置中配置；仍可使用业务诊断手动分析。" },
       { status: 409, headers: { "Cache-Control": "no-store" } },
-    );
+    ));
   let input;
   try {
     const text = await request.text();
@@ -30,6 +32,9 @@ export async function POST(request: Request) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
+    if (error instanceof WorkflowIntentError) return Response.json({ error: error.message }, { status: 422 });
+    const unavailable = modelProviderResponse(error, "仍可手动设置周期并运行本机分析。");
+    if (unavailable) return unavailable;
     return Response.json(
       {
         error:

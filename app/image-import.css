@@ -1,0 +1,67 @@
+.modal.image-import-modal { width: min(1080px, 100%); }
+.image-import-content { display: grid; gap: 14px; margin-top: 18px; }
+.image-import-content .kit-buttons { margin: 0; }
+.image-import-hint { margin: 0; font-size: .875rem; line-height: 1.6; color: #53685f; }
+.image-import-entry { display: flex; align-items: center; gap: 12px; width: 100%; margin-block: 14px; text-align: left; }
+.image-import-entry small { display: block; }
+.image-import-entry svg { flex: none; color: #0b7563; }
+.image-import-review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: start; gap: 18px; }
+.image-import-setup { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+.image-import-source { display: grid; gap: 10px; margin: 0; padding: 12px; background: #f3f7f6; border: 1px solid #d7e4de; border-radius: 12px; }
+.image-import-source figcaption { font-size: .875rem; font-weight: 600; overflow-wrap: anywhere; }
+.image-import-source img { width: 100%; max-height: 430px; object-fit: contain; object-position: top; border-radius: 6px; }
+.image-model-config, .image-review-panel { display: grid; min-width: 0; gap: 10px; }
+.image-recognition-modes { display: flex; flex-wrap: wrap; gap: 8px 16px; border: 1px solid #d4e3db; border-radius: 8px; margin: 0; padding: 9px 12px; font-size: .875rem; }
+.image-recognition-modes label { display: inline-flex; align-items: center; gap: 7px; }
+.image-recognition-modes input { accent-color: #0b7563; }
+.image-review-panel > .text-button { justify-self: start; }
+.image-cell-evidence { display: flex; gap: 12px; align-items: center; justify-content: space-between; min-height: 64px; padding: 4px 10px; border: 1px solid #d7e4de; border-radius: 10px; background: #f8fbf9; }
+.image-cell-evidence > div { display: grid; gap: 4px; min-width: 0; }
+.image-cell-evidence strong { color: #225841; font-size: .875rem; }
+.image-cell-evidence span { color: #53685f; font-size: .8125rem; }
+.image-cell-evidence canvas { display: block; width: min(11rem, 54%); height: auto; border-radius: 6px; }
+.image-review-panel > .button { justify-self: start; }
+.image-review-panel h3 { margin: 0; font-size: 1.05rem; }
+.image-import-check { display: flex; align-items: flex-start; gap: 8px; font-size: .875rem; line-height: 1.55; }
+.image-import-check input { flex: none; width: 17px; height: 17px; margin-top: 3px; accent-color: #0b7563; }
+.image-table-grid { margin: 0; }
+.image-table-grid td, .image-table-grid th { padding: 6px; }
+.image-table-grid tbody th { position: static; }
+.image-table-grid input, .image-table-grid select { display: block; font: inherit; font-size: .875rem; width: 110px; padding: 6px 8px; border: 1px solid #ccdcd5; border-radius: 6px; background: white; color: #183b30; }
+.image-table-grid select { margin-top: 5px; }
+.image-table-grid input.image-table-uncertain { border-color: #b57422; background: #fff7e8; }
+.image-import-setup:has(.image-grid-target) { align-items: start; }
+.image-grid-target {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 6px;
+  cursor: crosshair;
+  touch-action: none;
+}
+.image-import-source .image-grid-target img { display: block; width: 100%; height: auto; max-height: none; pointer-events: none; }
+.image-grid-overlay { position: absolute; inset: 0; pointer-events: none; }
+.image-grid-area { position: absolute; box-shadow: 0 0 0 1000px #132e4166; }
+.image-grid-line { position: absolute; background: #087f94; box-shadow: 0 0 0 1px #ffffffb3; }
+.image-grid-line.vertical { width: 2px; transform: translateX(-50%); }
+.image-grid-line.horizontal { height: 2px; transform: translateY(-50%); }
+.image-grid-line.active { background: #e98329; z-index: 1; }
+.image-grid-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #c7dcd5;
+  border-radius: 8px;
+}
+.image-grid-controls legend { padding: 0 4px; font-weight: 650; font-size: .9375rem; }
+.image-grid-controls label { display: grid; gap: 4px; min-width: 0; color: #344d43; font-size: .875rem; }
+.image-grid-controls :is(select, input) { width: 100%; min-height: 42px; padding: 6px 8px; border: 1px solid #cbd7df; border-radius: 6px; background: white; color: #183b30; font: inherit; font-size: 1rem; }
+.image-grid-controls .image-import-hint { grid-column: 1 / -1; }
+@media (max-width: 730px) {
+  .image-import-review, .image-import-setup { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .image-import-source img { max-height: 270px; }
+}

@@ -1,6 +1,6 @@
 import {
   type Dataset, type Profile, type Plan, type AnalysisResult,
-  defaultPlan, executePlan, filterDataset, profileDataset,
+  defaultPlan, executePlan, filterDataset,
   filtersForPlan, mergeFilters, validatePlan, validateFilters,
 } from "./data-engine";
 
@@ -17,13 +17,13 @@ export function proposeAnalysis(dataset: Dataset, profile: Profile, current: Pla
 
 /** Suggestions describe actual scoped data; they are not generated model claims. */
 export function explorationTasks(dataset: Dataset, profile: Profile, current: Plan): ExplorationTask[] {
-  const scoped = filterDataset(dataset, filtersForPlan(current));
+  const scope = filtersForPlan(current);
+  const scoped = filterDataset(dataset, scope, profile);
   if (!scoped.rows.length) return [];
-  const local = profileDataset(scoped);
   const metric = profile.fields.find(f => f.name === current.metric && f.type === "number") || profile.fields.find(f => f.type === "number");
   const date = profile.fields.find(f => f.type === "date");
   const dims = profile.fields.filter(f => f.type === "text" && f.unique > 1 && f.unique <= 30);
-  const base = { ...defaultPlan(profile), metric: metric?.name || "", aggregate: metric ? (current.aggregate === "count" ? "sum" : current.aggregate) : "count", filters: filtersForPlan(current), filter: undefined } as Plan;
+  const base = { ...defaultPlan(profile), metric: metric?.name || "", aggregate: metric ? (current.aggregate === "count" ? "sum" : current.aggregate) : "count", filters: scope, filter: undefined } as Plan;
   const tasks: ExplorationTask[] = [];
   if (date) tasks.push({
     id: "trend", kind: "trend", title: "沿时间找变化",
@@ -38,13 +38,18 @@ export function explorationTasks(dataset: Dataset, profile: Profile, current: Pl
     question: `按${dimension.name}统计${metric?.name || "记录数"}${metric ? aggregateLabels[base.aggregate] : ""}`,
     plan: { ...base, title: `${dimension.name}对比`, groupBy: dimension.name, chart: "bar", sort: "desc", limit: 10 },
   });
-  const missing = [...local.fields].sort((a,b) => b.missing - a.missing).find(f => f.missing > 0);
+  let missing: { name: string; count: number } | undefined;
+  for (const field of profile.fields) {
+    const count = scoped === dataset ? field.missing : scoped.rows.reduce((total, row) =>
+      total + (row[field.name] === null || row[field.name] === "" ? 1 : 0), 0);
+    if (count > (missing?.count ?? 0)) missing = { name: field.name, count };
+  }
   if (missing) {
     try {
-      const filters = mergeFilters(filtersForPlan(current), [{ field: missing.name, operator: "missing", value: "" }]);
+      const filters = mergeFilters(scope, [{ field: missing.name, operator: "missing", value: "" }]);
       validateFilters(filters, profile.fields);
       tasks.push({ id: "quality", kind: "quality", title: `核对${missing.name}缺失`,
-        reason: `当前范围有 ${missing.missing.toLocaleString()} 条「${missing.name}」为空；先看分布，再决定是否清洗。`,
+        reason: `当前范围有 ${missing.count.toLocaleString()} 条「${missing.name}」为空；先看分布，再决定是否清洗。`,
         question: `检查${missing.name}为空的记录分布`,
         plan: { ...base, title: `${missing.name}缺失记录分布`, metric: "", aggregate: "count", groupBy: dimension?.name || profile.fields[0].name, chart: "bar", sort: "desc", filters },
       });

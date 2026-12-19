@@ -5,11 +5,11 @@ import { pathToFileURL } from "node:url";
 import path from "node:path";
 const target = path.resolve("work/tests");
 mkdirSync(target, { recursive: true });
-for (const name of ["data-engine", "agent"]) {
+for (const name of ["data-engine", "model-tool", "agent"]) {
   let source = transpileModule(readFileSync(`lib/${name}.ts`, "utf8"), {
     compilerOptions: { target: ScriptTarget.ES2022, module: ModuleKind.ES2022 },
   }).outputText;
-  source = source.replace(/(["'])\.\/data-engine\1/g, '"./data-engine.mjs"');
+  source = source.replace(/(["'])\.\/(data-engine|model-tool)\1/g, '"./$2.mjs"');
   writeFileSync(path.join(target, `${name}.mjs`), source);
 }
 const e = await import(
@@ -38,6 +38,8 @@ await test("CSV handles BOM, quoted commas, escaped quotes and multiline fields"
 await test("TSV and semicolon input", () => {
   assert.deepEqual(e.parseCSV("a\tb\n1\t2").columns, ["a", "b"]);
   assert.equal(e.parseCSV("a;b\n1;2").rows[0].b, "2");
+  const table = e.parseCSVTable("编号;金额\rA;1\rB;2");
+  assert.deepEqual(table, { columns: ["编号", "金额"], rows: [["A", "1"], ["B", "2"]] });
 });
 await test("Malformed CSV and duplicate headers are rejected", () => {
   for (const csv of [
@@ -48,6 +50,23 @@ await test("Malformed CSV and duplicate headers are rejected", () => {
     "a,b",
   ])
     assert.throws(() => e.parseCSV(csv));
+});
+await test("Column profiling preserves thresholds, overrides, numeric statistics and stable frequency ties", () => {
+  const rows = Array.from({ length: 10 }, (_, i) => [
+    i < 9 ? `2026-01-${String(i + 1).padStart(2, "0")}` : "2026-02-30",
+    i < 8 ? String(i + 1) : "无效",
+    `00${i}`,
+    ["甲", "乙", "丙", "丁", "戊", "己", "丙", "甲", "庚", "乙"][i],
+  ]);
+  const data = e.parseCSV(["日期,金额,编号,分组", ...rows.map(row => row.join(","))].join("\n"));
+  const profile = e.profileDataset({ ...data, types: { 编号: "text" } });
+  const [date, value, identifier, group] = profile.fields;
+  assert.equal(date.type, "date");
+  assert.equal(date.invalid, 1);
+  assert.deepEqual([value.type, value.min, value.max, value.mean, value.invalid], ["number", 1, 8, 4.5, 2]);
+  assert.equal(identifier.type, "text");
+  assert.equal(identifier.min, undefined);
+  assert.deepEqual(group.topValues.map(item => [item.value, item.count]), [["甲", 2], ["乙", 2], ["丙", 2], ["丁", 1], ["戊", 1]]);
 });
 await test("File, column and row limits are enforced", () => {
   assert.throws(() => e.parseCSV("a\n" + "x".repeat(e.LIMITS.bytes + 1)));
@@ -255,7 +274,43 @@ await test("Model adapter uses actual function calling without full rows", async
   assert.equal(output.mode, "model");
   assert.equal(captured.tool_choice.function.name, "create_analysis_plan");
   assert.equal(captured.tools[0].function.name, "create_analysis_plan");
+  const properties = captured.tools[0].function.parameters.properties;
+  assert.deepEqual(new Set(properties.groupBy.enum), new Set(profile.fields.map(field => field.name)));
+  assert.deepEqual(new Set(properties.metric.enum), new Set(["", "销售额", "利润"]));
+  assert.deepEqual(properties.filters.items.properties.field.enum, properties.groupBy.enum);
+  assert.equal(properties.limit, undefined);
   assert.ok(!JSON.stringify(captured).includes("2026-01-02"));
+});
+await test("The app controls display limits and preserves an explicit time grain", async () => {
+  const mock = (candidate) => async () => Response.json({ choices: [{ message: { tool_calls: [
+    { function: { name: "create_analysis_plan", arguments: JSON.stringify(candidate) } },
+  ] } }] });
+  const config = { key: "test-only" };
+  const unchecked = { ...plan, limit: 1 };
+  const complete = await a.createPlan("按地区统计销售额", profile, config, mock(unchecked));
+  assert.equal(complete.plan.limit, 12);
+  assert.equal(e.executePlan(fixture, profile, complete.plan).points.length, 2);
+  const top = await a.createPlan("按地区统计销售额，只显示前两组", profile, config, mock(unchecked));
+  assert.equal(top.plan.limit, 2);
+  const months = await a.createPlan("前两个月按月看销售额趋势", profile, config, mock({ ...unchecked, groupBy: "日期", timeGrain: "day" }));
+  assert.equal(months.plan.limit, 12);
+  assert.equal(months.plan.timeGrain, "month");
+  const followup = await a.createPlan("改成均值", profile, config, mock({ ...unchecked, aggregate: "mean" }), { previousPlan: top.plan });
+  assert.equal(followup.plan.limit, 2);
+});
+await test("Ambiguous, truncated or invalid model replies never produce an executable plan", async () => {
+  const call = { function: { name: "create_analysis_plan", arguments: JSON.stringify(plan) } };
+  const choice = { message: { tool_calls: [call] } };
+  for (const [choices, error] of [
+    [[choice, choice], /一次指定的工具调用/],
+    [[{ message: { tool_calls: [call, call] } }], /一次指定的工具调用/],
+    [[{ ...choice, finish_reason: "length" }], /截断/],
+    [[{ ...choice, finish_reason: "content_filter" }], /未完成回复/],
+    [[{ message: { tool_calls: [{ function: { ...call.function, arguments: "{" } }] } }], /参数格式不正确/],
+  ]) {
+    await assert.rejects(() => a.createPlan("按地区统计销售额", profile, { key: "test-only" },
+      async () => Response.json({ choices })), error);
+  }
 });
 await test("Invalid model plans and provider authentication failures are visible", async () => {
   await assert.rejects(() =>
