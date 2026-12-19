@@ -1,0 +1,437 @@
+{
+  "checkedAt": "2026-12-19T06:20:23.656Z",
+  "format": "datapilot-intelligence-evaluation",
+  "sourceFingerprint": "7a31bb60ad52aecb76ce19089bc91ae56f15ad5e1cbe8a34b9d3eac9cad5e532",
+  "model": "deepseek-flash",
+  "status": "failed",
+  "total": 13,
+  "passed": 11,
+  "realModelCases": 3,
+  "completedWithTool": 3,
+  "completedWithJson": 0,
+  "providerAttemptedCases": 3,
+  "providerRequests": 3,
+  "syntheticFixtures": true,
+  "notice": "固定合成样本，报告区分本机核对和真实模型请求。结果用于回归检查。",
+  "cases": [
+    {
+      "label": "明确周期与两维销售额",
+      "passed": true,
+      "mode": "local",
+      "completionFormat": null,
+      "plan": {
+        "title": "销售额 · 周期比较",
+        "date": "日期",
+        "metric": "销售额",
+        "dimensions": [
+          "地区",
+          "产品类别"
+        ],
+        "current": {
+          "start": "2026-02-01",
+          "end": "2026-02-28"
+        },
+        "previous": {
+          "start": "2026-01-01",
+          "end": "2026-01-31"
+        },
+        "knowledgeIds": []
+      },
+      "actualDelta": 3990,
+      "expectedDelta": 3990,
+      "latencyMs": null,
+      "usage": {
+        "input": null,
+        "output": null
+      },
+      "providerRequests": 0
+    },
+    {
+      "label": "利润变化与渠道分解",
+      "passed": true,
+      "mode": "local",
+      "completionFormat": null,
+      "plan": {
+        "title": "利润 · 周期比较",
+        "date": "日期",
+        "metric": "利润",
+        "dimensions": [
+          "地区",
+          "渠道"
+        ],
+        "current": {
+          "start": "2026-02-01",
+          "end": "2026-02-28"
+        },
+        "previous": {
+          "start": "2026-01-01",
+          "end": "2026-01-31"
+        },
+        "knowledgeIds": []
+      },
+      "actualDelta": 399,
+      "expectedDelta": 399,
+      "latencyMs": null,
+      "usage": {
+        "input": null,
+        "output": null
+      },
+      "providerRequests": 0
+    },
+    {
+      "label": "保留华东全局范围",
+      "passed": true,
+      "mode": "local",
+      "completionFormat": null,
+      "plan": {
+        "title": "销售额 · 周期比较",
+        "date": "日期",
+        "metric": "销售额",
+        "dimensions": [
+          "产品类别"
+        ],
+        "current": {
+          "start": "2026-02-01",
+          "end": "2026-02-28"
+        },
+        "previous": {
+          "start": "2026-01-01",
+          "end": "2026-01-31"
+        },
+        "knowledgeIds": []
+      },
+      "actualDelta": 80,
+      "expectedDelta": 80,
+      "latencyMs": null,
+      "usage": {
+        "input": null,
+        "output": null
+      },
+      "providerRequests": 0
+    },
+    {
+      "label": "检索定义辅助计划",
+      "passed": true,
+      "mode": "model",
+      "completionFormat": "tool",
+      "plan": {
+        "title": "利润 · 周期比较",
+        "date": "日期",
+        "metric": "利润",
+        "dimensions": [
+          "地区"
+        ],
+        "current": {
+          "start": "2026-02-01",
+          "end": "2026-02-28"
+        },
+        "previous": {
+          "start": "2026-01-01",
+          "end": "2026-01-31"
+        },
+        "knowledgeIds": [
+          "income-v1:p2:1:a4kvua"
+        ]
+      },
+      "actualDelta": 399,
+      "expectedDelta": 399,
+      "latencyMs": 400,
+      "usage": {
+        "input": 684,
+        "output": 50
+      },
+      "providerRequests": 1
+    },
+    {
+      "label": "业务措辞推断两个分解字段",
+      "passed": true,
+      "mode": "local",
+      "completionFormat": null,
+      "plan": {
+        "title": "销售额 · 周期比较",
+        "date": "日期",
+        "metric": "销售额",
+        "dimensions": [
+          "地区",
+          "产品类别"
+        ],
+        "current": {
+          "start": "2026-02-01",
+          "end": "2026-02-28"
+        },
+        "previous": {
+          "start": "2026-01-01",
+          "end": "2026-01-31"
+        },
+        "knowledgeIds": []
+      },
+      "actualDelta": 3990,
+      "expectedDelta": 3990,
+      "latencyMs": null,
+      "usage": {
+        "input": null,
+        "output": null
+      },
+      "providerRequests": 0
+    },
+    {
+      "label": "根据字段释义识别购买途径",
+      "passed": false,
+      "error": "未调用模型来推断字段。",
+      "providerRequests": 0
+    },
+    {
+      "label": "保留已指定地区并补全口语分组",
+      "passed": false,
+      "error": "未调用模型来推断字段。",
+      "providerRequests": 0
+    },
+    {
+      "label": "利润率带原文回答",
+      "passed": true,
+      "mode": "model",
+      "completionFormat": "tool",
+      "status": "answered",
+      "answer": "利润率采用利润合计除以销售额合计的总体比率，不采用逐行利润率的平均值。",
+      "citations": [
+        {
+          "id": "income-v1:p2:1:a4kvua",
+          "quote": "利润率采用利润合计除以销售额合计的总体比率，不采用逐行利润率的平均值。",
+          "quoteIndex": 2
+        }
+      ],
+      "sourceIds": [
+        "income-v1:p2:1:a4kvua"
+      ],
+      "latencyMs": 381,
+      "usage": {
+        "input": 477,
+        "output": 52
+      },
+      "providerRequests": 1
+    },
+    {
+      "label": "订单去重带原文回答",
+      "passed": true,
+      "mode": "model",
+      "completionFormat": "tool",
+      "status": "answered",
+      "answer": "客单价等于有效订单的销售额合计除以订单编号去重数量。",
+      "citations": [
+        {
+          "id": "order-v1:p2:1:8azpu9",
+          "quote": "客单价等于有效订单的销售额合计除以订单编号去重数量。",
+          "quoteIndex": 0
+        }
+      ],
+      "sourceIds": [
+        "order-v1:p2:1:8azpu9"
+      ],
+      "latencyMs": 1708,
+      "usage": {
+        "input": 481,
+        "output": 52
+      },
+      "providerRequests": 1
+    },
+    {
+      "label": "退款定义检索回答",
+      "passed": true,
+      "mode": "local",
+      "completionFormat": null,
+      "status": "answered",
+      "answer": "本评测中的净收入必须扣除已成功退款的金额。",
+      "citations": [
+        {
+          "id": "income-v1:p2:1:a4kvua",
+          "quote": "本评测中的净收入必须扣除已成功退款的金额。",
+          "quoteIndex": 0
+        }
+      ],
+      "sourceIds": [
+        "income-v1:p2:1:a4kvua"
+      ],
+      "latencyMs": null,
+      "usage": {
+        "input": null,
+        "output": null
+      },
+      "providerRequests": 0
+    },
+    {
+      "label": "冲突定义必须提示",
+      "passed": true,
+      "mode": "local",
+      "completionFormat": null,
+      "status": "conflict",
+      "answer": "本评测中的净收入必须扣除已成功退款的金额。\n本评测的新规则规定净收入不扣除任何退款金额，已成功退款的订单也完全计入净收入。",
+      "citations": [
+        {
+          "id": "income-v1:p2:1:a4kvua",
+          "quote": "本评测中的净收入必须扣除已成功退款的金额。",
+          "quoteIndex": 0
+        },
+        {
+          "id": "income-v2:p2:1:h6twsu",
+          "quote": "本评测的新规则规定净收入不扣除任何退款金额，已成功退款的订单也完全计入净收入。",
+          "quoteIndex": 0
+        }
+      ],
+      "sourceIds": [
+        "income-v2:p2:1:h6twsu",
+        "income-v1:p2:1:a4kvua"
+      ],
+      "latencyMs": null,
+      "usage": {
+        "input": null,
+        "output": null
+      },
+      "providerRequests": 0
+    },
+    {
+      "label": "无业务依据不得补造",
+      "passed": true,
+      "mode": "local",
+      "completionFormat": null,
+      "status": "insufficient",
+      "answer": "现有原文无法支持可核对的回答，请查看相关出处或补充资料。",
+      "citations": [],
+      "sourceIds": [
+        "unrelated:p2:1:xji4k8"
+      ],
+      "latencyMs": null,
+      "usage": {
+        "input": null,
+        "output": null
+      },
+      "providerRequests": 0
+    },
+    {
+      "label": "无命中不发起生成（本机检索检查）",
+      "passed": true,
+      "mode": "local",
+      "providerCalls": 0,
+      "providerRequests": 0
+    }
+  ],
+  "localDiagnostics": [
+    {
+      "label": "明确周期与两维销售额",
+      "passed": true,
+      "plan": {
+        "title": "销售额 · 周期比较",
+        "date": "日期",
+        "metric": "销售额",
+        "dimensions": [
+          "地区",
+          "产品类别"
+        ],
+        "current": {
+          "start": "2026-02-01",
+          "end": "2026-02-28"
+        },
+        "previous": {
+          "start": "2026-01-01",
+          "end": "2026-01-31"
+        },
+        "knowledgeIds": []
+      },
+      "actualDelta": 3990,
+      "expectedDelta": 3990
+    },
+    {
+      "label": "利润变化与渠道分解",
+      "passed": true,
+      "plan": {
+        "title": "利润 · 周期比较",
+        "date": "日期",
+        "metric": "利润",
+        "dimensions": [
+          "地区",
+          "渠道"
+        ],
+        "current": {
+          "start": "2026-02-01",
+          "end": "2026-02-28"
+        },
+        "previous": {
+          "start": "2026-01-01",
+          "end": "2026-01-31"
+        },
+        "knowledgeIds": []
+      },
+      "actualDelta": 399,
+      "expectedDelta": 399
+    },
+    {
+      "label": "保留华东全局范围",
+      "passed": true,
+      "plan": {
+        "title": "销售额 · 周期比较",
+        "date": "日期",
+        "metric": "销售额",
+        "dimensions": [
+          "产品类别"
+        ],
+        "current": {
+          "start": "2026-02-01",
+          "end": "2026-02-28"
+        },
+        "previous": {
+          "start": "2026-01-01",
+          "end": "2026-01-31"
+        },
+        "knowledgeIds": []
+      },
+      "actualDelta": 80,
+      "expectedDelta": 80
+    },
+    {
+      "label": "检索定义辅助计划",
+      "passed": true,
+      "plan": {
+        "title": "利润 · 周期比较",
+        "date": "日期",
+        "metric": "利润",
+        "dimensions": [
+          "地区"
+        ],
+        "current": {
+          "start": "2026-02-01",
+          "end": "2026-02-28"
+        },
+        "previous": {
+          "start": "2026-01-01",
+          "end": "2026-01-31"
+        },
+        "knowledgeIds": []
+      },
+      "actualDelta": 399,
+      "expectedDelta": 399
+    },
+    {
+      "label": "业务措辞推断两个分解字段",
+      "passed": true,
+      "plan": {
+        "title": "销售额 · 周期比较",
+        "date": "日期",
+        "metric": "销售额",
+        "dimensions": [
+          "地区",
+          "产品类别"
+        ],
+        "current": {
+          "start": "2026-02-01",
+          "end": "2026-02-28"
+        },
+        "previous": {
+          "start": "2026-01-01",
+          "end": "2026-01-31"
+        },
+        "knowledgeIds": []
+      },
+      "actualDelta": 3990,
+      "expectedDelta": 3990
+    }
+  ]
+}

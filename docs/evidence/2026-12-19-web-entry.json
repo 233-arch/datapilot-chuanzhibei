@@ -1,0 +1,478 @@
+{
+  "label": "sprint",
+  "manifestSha256": "e97c14f3912d0245a996bf461559c587e7a5cdadf9668e51bab97993081dd870",
+  "measuredAt": "2026-12-19T06:29:17.514Z",
+  "method": "Vite manifest static JavaScript imports for home hydration. Gzip level 6 is an estimated size, not browser network timing. Dynamic feature imports are measured separately.",
+  "homepage": {
+    "bytes": 754752,
+    "gzipBytes": 245325,
+    "files": [
+      {
+        "file": "_next/static/chunks/archive-restore-BfuJyV-C.js",
+        "bytes": 340,
+        "gzipBytes": 243,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/arrow-right-Iu5mffpp.js",
+        "bytes": 165,
+        "gzipBytes": 162,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/arrow-up-CR9JqkKR.js",
+        "bytes": 274,
+        "gzipBytes": 206,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/arrow-up-right-BehJdFyo.js",
+        "bytes": 167,
+        "gzipBytes": 160,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/background-CQemT1t1.js",
+        "bytes": 1457,
+        "gzipBytes": 820,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/chart-column-DlEnsbHD.js",
+        "bytes": 251,
+        "gzipBytes": 195,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/chevron-right-DwveaIbe.js",
+        "bytes": 207,
+        "gzipBytes": 174,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/circle-check-BGY6SxTs.js",
+        "bytes": 178,
+        "gzipBytes": 169,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/circle-question-mark-MO73_ZeW.js",
+        "bytes": 319,
+        "gzipBytes": 244,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/createLucideIcon-DRbKzcQ3.js",
+        "bytes": 1427,
+        "gzipBytes": 802,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/dashboard-C8pCqTOJ.js",
+        "bytes": 4998,
+        "gzipBytes": 2386,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/data-engine-zNkD11VT.js",
+        "bytes": 16346,
+        "gzipBytes": 7641,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/download-CNC1YzBw.js",
+        "bytes": 232,
+        "gzipBytes": 193,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/evidence-guide-elXlYtsR.js",
+        "bytes": 3842,
+        "gzipBytes": 1911,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/excel-export-BaPWhMH0.js",
+        "bytes": 2223,
+        "gzipBytes": 1209,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/exploration-BmlRzy_8.js",
+        "bytes": 2021,
+        "gzipBytes": 1221,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/file-check-CuIj1YVy.js",
+        "bytes": 318,
+        "gzipBytes": 238,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/file-text-CX0ccKh3.js",
+        "bytes": 621,
+        "gzipBytes": 349,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/framework-D_rUT4EX.js",
+        "bytes": 190152,
+        "gzipBytes": 59092,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/git-compare-arrows-zZJ-X0AX.js",
+        "bytes": 553,
+        "gzipBytes": 334,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/hash-BrlPbwPZ.js",
+        "bytes": 499,
+        "gzipBytes": 307,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/import-sheet-BtHTW9G_.js",
+        "bytes": 1145,
+        "gzipBytes": 763,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/index-c0Q6I11K.js",
+        "bytes": 197463,
+        "gzipBytes": 56876,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/knowledge-D7B3jpLd.js",
+        "bytes": 7909,
+        "gzipBytes": 4029,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/loader-circle-Dva9MI3e.js",
+        "bytes": 144,
+        "gzipBytes": 155,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/local-store-DSEopUXl.js",
+        "bytes": 17719,
+        "gzipBytes": 7677,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/page-DInbshB3.js",
+        "bytes": 199629,
+        "gzipBytes": 61198,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/play-CPc0ZFLq.js",
+        "bytes": 190,
+        "gzipBytes": 180,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/plus-DTDINbAO.js",
+        "bytes": 153,
+        "gzipBytes": 151,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/report-sql-evidence-IfXKEXi2.js",
+        "bytes": 4473,
+        "gzipBytes": 1866,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/rolldown-runtime-C60lm6uB.js",
+        "bytes": 694,
+        "gzipBytes": 422,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/rotate-ccw-BfZTD5oi.js",
+        "bytes": 200,
+        "gzipBytes": 183,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/scan-line-C0JLghCQ.js",
+        "bytes": 331,
+        "gzipBytes": 221,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/search-DMJ7C5PM.js",
+        "bytes": 174,
+        "gzipBytes": 167,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/shield-check-CECu14B4.js",
+        "bytes": 320,
+        "gzipBytes": 251,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/sql-analysis-CXZiNQvl.js",
+        "bytes": 2969,
+        "gzipBytes": 1752,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/sql-report-CUvPz0Me.js",
+        "bytes": 4597,
+        "gzipBytes": 2229,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/table-2-BcRe8hyt.js",
+        "bytes": 216,
+        "gzipBytes": 187,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/trash-2-BysL6xFW.js",
+        "bytes": 328,
+        "gzipBytes": 218,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/triangle-alert-DlXp8CW4.js",
+        "bytes": 514,
+        "gzipBytes": 318,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/types-DwGTjEdU.js",
+        "bytes": 56523,
+        "gzipBytes": 12853,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/upload-BNwAn0QH.js",
+        "bytes": 230,
+        "gzipBytes": 192,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/visitor-api-DRDtooSb.js",
+        "bytes": 5566,
+        "gzipBytes": 2918,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/visitor-model-0tA6g-JF.js",
+        "bytes": 1218,
+        "gzipBytes": 826,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/workbench-CZ9BQUYo.js",
+        "bytes": 10208,
+        "gzipBytes": 4275,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/workspace-kit-CrgX1Xl7.js",
+        "bytes": 15095,
+        "gzipBytes": 7210,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/x-DXtrCX5n.js",
+        "bytes": 154,
+        "gzipBytes": 152,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      }
+    ]
+  },
+  "chartOnDemand": {
+    "bytes": 408226,
+    "gzipBytes": 119925,
+    "files": [
+      {
+        "file": "_next/static/chunks/BarChart-B9e9_RGW.js",
+        "bytes": 341078,
+        "gzipBytes": 100591,
+        "includesRecharts": true,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/arrow-down-up-CrmbzP1y.js",
+        "bytes": 245,
+        "gzipBytes": 191,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/data-chart-D6wg7qK2.js",
+        "bytes": 66903,
+        "gzipBytes": 19143,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      }
+    ]
+  },
+  "dashboardOnDemand": {
+    "bytes": 421292,
+    "gzipBytes": 124582,
+    "files": [
+      {
+        "file": "_next/static/chunks/BarChart-B9e9_RGW.js",
+        "bytes": 341078,
+        "gzipBytes": 100591,
+        "includesRecharts": true,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/arrow-down-up-CrmbzP1y.js",
+        "bytes": 245,
+        "gzipBytes": 191,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/dashboard-DoFlr0_k.js",
+        "bytes": 13066,
+        "gzipBytes": 4657,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/data-chart-D6wg7qK2.js",
+        "bytes": 66903,
+        "gzipBytes": 19143,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      }
+    ]
+  },
+  "sqlPageOnDemand": {
+    "bytes": 10359,
+    "gzipBytes": 4279,
+    "files": [
+      {
+        "file": "_next/static/chunks/sql-workbench-BhMofqW5.js",
+        "bytes": 10212,
+        "gzipBytes": 4127,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      },
+      {
+        "file": "_next/static/chunks/square-b8WHlg0S.js",
+        "bytes": 147,
+        "gzipBytes": 152,
+        "includesRecharts": false,
+        "includesOcrEntry": false,
+        "includesSemanticEntry": false
+      }
+    ]
+  }
+}

@@ -9,6 +9,7 @@ import { documents, questions } from "./fixtures/knowledge-retrieval.mjs";
 import { paraphrases } from "./fixtures/knowledge-paraphrases.mjs";
 import { holdoutDocuments, holdoutQuestions } from "./fixtures/knowledge-semantic-holdout.mjs";
 import { libraryDocuments, libraryQuestions } from "./fixtures/knowledge-public-library.mjs";
+import { sprintDocuments, sprintQuestions } from "./fixtures/knowledge-sprint-regression.mjs";
 
 const work = resolve("work/semantic-eval");
 await mkdir(work, { recursive: true });
@@ -47,11 +48,13 @@ async function evaluate(docs, items, classify) {
   const byId = new Map(passages.map(passage => [passage.id, passage]));
   const passageVectors = await vectors(passages.map(semantic.semanticPassage));
   const queryVectors = await vectors(items.map(item => semantic.semanticQuestion(item.query)));
+  const plainVectors = await vectors(items.map(item => item.query.trim().normalize("NFKC")));
   return items.map((item, i) => {
-    const keyword = lexical.search(item.query);
+    const keyword = semantic.filterLiteralKnowledgeHits(item.query, lexical.search(item.query));
     const ranking = semantic.rankSemanticPassages(passages, passageVectors, queryVectors[i]);
     const baseline = ranking.filter(hit => hit.similarity >= 0.6 && hit.similarity >= ranking[0].similarity - 0.08).slice(0, 4).map(hit => byId.get(hit.id));
-    const candidate = semantic.semanticCandidates(ranking, item.query, passages).map(hit => byId.get(hit.id));
+    const candidate = semantic.semanticCandidates(ranking, item.query, passages, semantic.rankSemanticPassages(passages, passageVectors, plainVectors[i])).map(hit => byId.get(hit.id));
+    const combined = [...new Map([...keyword, ...candidate].map(hit => [hit.id, hit])).values()].slice(0, 4);
     const matches = (list, gold) => list.some(passage => passage.documentId === gold.doc && passage.text.includes(gold.text));
     const score = passages => ({
       top1: item.expected.some(gold => matches(passages.slice(0, 1), gold)),
@@ -60,9 +63,9 @@ async function evaluate(docs, items, classify) {
     });
     return {
       id: item.id, kind: classify(i), expected: item.expected.length,
-      keyword: score(keyword), baseline: score(baseline), semantic: score(candidate),
+      keyword: score(keyword), baseline: score(baseline), semantic: score(candidate), combined: score(combined),
       candidates: candidate.map(passage => ({
-        document: passage.documentId, section: passage.section,
+        id: passage.id, document: passage.documentId, section: passage.section,
         relevant: item.expected.some(gold => matches([passage], gold)),
       })),
     };
@@ -78,11 +81,13 @@ async function evaluateLibraryQuestions() {
   const unique = [...new Set(queries)];
   const encodings = await vectors(unique.map(semantic.semanticQuestion));
   const byQuery = new Map(unique.map((query, i) => [query, encodings[i]]));
+  const plainEncodings = await vectors(unique.map(query => query.trim().normalize("NFKC")));
+  const plainByQuery = new Map(unique.map((query, i) => [query, plainEncodings[i]]));
   function retrieve(question, useLiteralFilter) {
     const rawKeywordHits = keyword.search(question);
     const keywordHits = useLiteralFilter ? semantic.filterLiteralKnowledgeHits(question, rawKeywordHits) : rawKeywordHits;
     const ranking = semantic.rankSemanticPassages(passages, passageVectors, byQuery.get(question));
-    const semanticHits = semantic.semanticCandidates(ranking, question, passages).map(hit => byId.get(hit.id));
+    const semanticHits = semantic.semanticCandidates(ranking, question, passages, semantic.rankSemanticPassages(passages, passageVectors, plainByQuery.get(question))).map(hit => byId.get(hit.id));
     return {
       keyword: keywordHits,
       semantic: semanticHits,
@@ -110,11 +115,12 @@ let libraryCases;
 try {
   cases = await evaluate(documents, [...questions, ...paraphrases], i => i < questions.length ? "original" : "paraphrase");
   cases.push(...await evaluate(holdoutDocuments, holdoutQuestions, () => "additional-scenarios"));
+  cases.push(...await evaluate(sprintDocuments, sprintQuestions, () => "sprint-regression"));
   libraryCases = await evaluateLibraryQuestions();
 } finally { await embed.dispose(); }
 
 function measures(group) {
-  return Object.fromEntries(["keyword", "baseline", "semantic"].map(method => [method, {
+  return Object.fromEntries(["keyword", "baseline", "semantic", "combined"].map(method => [method, {
     answerable: group.filter(item => item.expected > 0).length,
     top1: group.filter(item => item[method].top1).length,
     allRelevantIn4: group.filter(item => item[method].allRelevant).length,
@@ -138,17 +144,19 @@ const publicLibrary = {
 const report = {
   checkedAt: new Date().toISOString(), model: semantic.SEMANTIC_MODEL, precision: "int8", backend: "onnx-cpu",
   modelSha256: digest(await readFile(resolve(env.localModelPath, semantic.SEMANTIC_MODEL, "onnx/model_int8.onnx"))),
-  fixturesSha256: digest(Buffer.concat(await Promise.all(["knowledge-retrieval", "knowledge-paraphrases", "knowledge-semantic-holdout", "knowledge-public-library"].map(name => readFile(`scripts/fixtures/${name}.mjs`))))),
+  fixturesSha256: digest(Buffer.concat(await Promise.all(["knowledge-retrieval", "knowledge-paraphrases", "knowledge-semantic-holdout", "knowledge-public-library", "knowledge-sprint-regression"].map(name => readFile(`scripts/fixtures/${name}.mjs`))))),
+  retrievalSourceSha256: digest(await readFile("lib/knowledge-semantic.ts")),
   initializationMs, inferenceMs: Math.round(performance.now() - inferenceStart),
   original: measures(cases.filter(item => item.kind === "original")),
   paraphrases: measures(cases.filter(item => item.kind === "paraphrase")),
   additionalScenarios: measures(cases.filter(item => item.kind === "additional-scenarios")),
+  sprintRegression: measures(cases.filter(item => item.kind === "sprint-regression")),
   cases, publicLibrary, libraryCases,
   scope: "Manually labeled synthetic passages and short notes from public library pages. Measures retrieval, not model-generated accuracy. No provider request.",
 };
 await mkdir("outputs", { recursive: true });
 await writeFile("outputs/semantic-knowledge-evaluation.json", `${JSON.stringify(report, null, 2)}\n`);
-for (const [group, metrics] of Object.entries({ original: report.original, paraphrases: report.paraphrases, additionalScenarios: report.additionalScenarios })) {
+for (const [group, metrics] of Object.entries({ original: report.original, paraphrases: report.paraphrases, additionalScenarios: report.additionalScenarios, sprintRegression: report.sprintRegression })) {
   console.log(group);
   console.table(metrics);
 }
@@ -164,9 +172,11 @@ console.table(libraryCases.map(test => ({
 })));
 if (process.argv.includes("--assert") && (
   report.original.keyword.allRelevantIn4 !== report.original.keyword.answerable ||
-  report.original.semantic.allRelevantIn4 < report.original.baseline.allRelevantIn4 ||
-  report.paraphrases.semantic.allRelevantIn4 < 11 ||
-  report.additionalScenarios.semantic.allRelevantIn4 < 4 ||
+  report.original.semantic.allRelevantIn4 < 19 ||
+  report.paraphrases.semantic.allRelevantIn4 < 13 ||
+  report.additionalScenarios.semantic.allRelevantIn4 < 7 ||
+  report.sprintRegression.combined.allRelevantIn4 < 6 ||
+  report.sprintRegression.combined.unsupportedWithCandidates > 0 ||
   report.additionalScenarios.semantic.unsupportedWithCandidates > 0 ||
   report.original.semantic.unsupportedWithCandidates > 0 ||
   report.paraphrases.semantic.unsupportedWithCandidates > 0 ||

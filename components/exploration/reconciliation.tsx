@@ -128,6 +128,11 @@ function formatKey(item: ReconcileItem) {
   if (!item.key) return "缺少匹配键";
   return item.key.length === 1 ? item.key[0] : item.key.map(value => JSON.stringify(value)).join(" / ");
 }
+
+function describeDelta(delta: string) {
+  if (/^-?0(?:\.0+)?$/u.test(delta)) return "基准值与对照值相同";
+  return `对照值比基准值${delta.startsWith("-") ? "少" : "多"} ${delta.replace(/^-/, "")}（对照值 − 基准值）`;
+}
 const itemLabel = (item: ReconcileItem) => item.pairing === "remaining" ? "剩余记录待核对" : reconciliationLabels[item.status];
 function toFile(name: string, content: string | Blob, type: string) {
   const url = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], { type }));
@@ -833,6 +838,7 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
           const policy = plan.fields[i].policy;
           return <li key={i}>
             <strong>{plan.fields[i].left} ↔ {plan.fields[i].right}</strong><span>{field.status === "same" && <CircleCheck size={15} />}{reconciliationFieldLabel(field)}{field.delta !== undefined ? ` · 差额 ${field.delta}` : ""}</span>
+            {field.delta !== undefined && <p className="reconcile-pair-values">{describeDelta(field.delta)}</p>}
             {field.totals && <p className="reconcile-pair-values">基准合计 {field.totals.left ?? "—"} · 对照合计 {field.totals.right ?? "—"}
               {!!(field.totals.invalidLeft || field.totals.invalidRight) && ` · 无效记录 ${field.totals.invalidLeft} 条基准 / ${field.totals.invalidRight} 条对照`}</p>}
             {policy && <details className="reconcile-result-policy"><summary>查看判定依据 · {policy.version} 版</summary><ReconcilePolicyCitation policy={policy} /></details>}

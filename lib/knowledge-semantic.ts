@@ -60,7 +60,7 @@ const valuePatterns: Record<AnswerShape, RegExp> = {
   money: new RegExp(`${numeral}\\s*(?:[千万亿]?元|美元|块钱)|(?:人民币|[¥$])\\s*${numeral}|免费|免收|无需付费|不收费`, "u"),
   count: new RegExp(`${numeral}\\s*(?:人次|次)`, "u"),
   formula: /分子.{0,40}分母|分母.{0,40}分子|(?:合计|时间|金额|人次|人数|数量|订单|收入|利润|销售额|本期|基期).{0,6}(?:减去?|除以|乘以|加上)|算术平均|去重数量/u,
-  role: /(?:由|交给)[^。！？\n，；]{2,14}?(?:负责|确认|审批|批准|复核|提交|分配|预约|核对|记录)/u,
+  role: /(?:由|交给)[^。！？\n，；]{2,14}?(?:负责|确认|审批|批准|复核|提交|分配|预约|核对|记录|登记|保管)/u,
 };
 
 const chargeSubjects = [/押金|保证金/u, /违约金|滞纳金|罚款/u, /手续费|服务费/u];
@@ -107,15 +107,33 @@ export function semanticFieldCandidate(plain: SemanticMatch[], prompted: Semanti
   return [direct];
 }
 
-export function semanticCandidates(ranking: SemanticMatch[], question: string, passages: Snippet[]) {
+export function semanticCandidates(ranking: SemanticMatch[], question: string, passages: Snippet[], plainRanking: SemanticMatch[] = []) {
   const shape = answerShape(question);
+  let candidates: SemanticMatch[];
   if (shape) {
     const compatible = new Set(typedEvidence(question, passages, shape).map(passage => passage.id));
     const matching = ranking.filter(hit => compatible.has(hit.id));
     const best = matching[0]?.similarity ?? 0;
     const floor = Math.max(shape === "clock" ? 0.45 : 0.55, (ranking[0]?.similarity ?? 0) - 0.08, best - 0.065);
-    return matching.filter(({ similarity }) => similarity >= floor).slice(0, 4);
+    candidates = matching.filter(({ similarity }) => similarity >= floor).slice(0, 4);
+  } else {
+    const best = ranking[0]?.similarity ?? 0;
+    candidates = ranking.filter(({ similarity }) => similarity >= 0.6 && similarity >= best - 0.08).slice(0, 4);
   }
-  const best = ranking[0]?.similarity ?? 0;
-  return ranking.filter(({ similarity }) => similarity >= 0.6 && similarity >= best - 0.08).slice(0, 4);
+  if (candidates.length) return candidates;
+
+  // Recover a narrowly ranked candidate when both query encodings independently agree.
+  // The result stays a reviewable semantic candidate, requiring user approval before generation.
+  const [prompted, promptedNext] = ranking;
+  const [plain, plainNext] = plainRanking;
+  if (!prompted || !plain || !promptedNext || !plainNext || prompted.id !== plain.id ||
+      prompted.similarity < 0.55 || plain.similarity < 0.57 ||
+      prompted.similarity - promptedNext.similarity < 0.01 ||
+      plain.similarity - plainNext.similarity < 0.01) return [];
+  const passage = passages.find(item => item.id === prompted.id);
+  if (!passage || (shape && !typedEvidence(question, [passage], shape).length)) return [];
+  // Specific payment platforms, document types and identifiers must be present in the source.
+  const explicitTerms = question.normalize("NFKC").match(/微信小程序|支付宝|微信公众号|增值税(?:专用|普通)?发票|电子发票|纸质发票|身份证(?:号码)?|统一社会信用代码/gu) ?? [];
+  const source = semanticPassage(passage).normalize("NFKC");
+  return explicitTerms.every(term => source.includes(term)) ? [prompted] : [];
 }

@@ -1,0 +1,22 @@
+{
+  "cold": [
+    {
+      "readyMs": 436,
+      "resourceTransferBytes": 327213,
+      "requests": 52
+    },
+    {
+      "readyMs": 346,
+      "resourceTransferBytes": 327213,
+      "requests": 52
+    },
+    {
+      "readyMs": 283,
+      "resourceTransferBytes": 327213,
+      "requests": 52
+    }
+  ],
+  "medianReadyMs": 346,
+  "firstSemanticMs": 2344,
+  "environment": "production worker, Chromium headless, fresh browser contexts; localhost"
+}

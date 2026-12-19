@@ -1,0 +1,33 @@
+{
+  "insightNavigation": true,
+  "tabletViewport": 820,
+  "excelPrecision": [
+    [
+      "0007",
+      "9007199254740992",
+      12.5
+    ],
+    [
+      "0008",
+      "9007199254740993",
+      18.25
+    ]
+  ],
+  "deltaExplanation": true,
+  "reconcileWorkbook": {
+    "sheetCount": 4,
+    "ticket": [
+      "字段有差异",
+      "002",
+      "2",
+      "2",
+      320.5,
+      300.5,
+      -20,
+      "有差异",
+      "绝对差额 ≤ 5 元 · 校园活动账目核查（合成示例） · 2026 版 · 逐笔金额核查 · 第 1 段第 1 句"
+    ]
+  },
+  "externalRequests": 0,
+  "pageErrors": 0
+}

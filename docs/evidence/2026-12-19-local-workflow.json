@@ -1,0 +1,406 @@
+{
+  "checkedAt": "2026-12-19T06:27:37.681Z",
+  "sourceFingerprint": "501e9a8dfa18aec4d8bb991c5758fc2b8609f21db733c970649a52d31f5e7b1f",
+  "fixture": "人工标注合成案例",
+  "scope": "本机计划解析、周期核算、连续追问和结构化引用核对。没有调用大模型。",
+  "total": 40,
+  "passed": 40,
+  "categories": [
+    {
+      "category": "字段口径",
+      "passed": 8,
+      "total": 8
+    },
+    {
+      "category": "周期与核算",
+      "passed": 8,
+      "total": 8
+    },
+    {
+      "category": "连续追问",
+      "passed": 8,
+      "total": 8
+    },
+    {
+      "category": "需确认或拒绝",
+      "passed": 8,
+      "total": 8
+    },
+    {
+      "category": "引用校验",
+      "passed": 8,
+      "total": 8
+    }
+  ],
+  "cases": [
+    {
+      "category": "字段口径",
+      "label": "比较本期与基期的入账总额，按校区分解",
+      "result": "passed",
+      "milliseconds": 2.562,
+      "observed": [
+        "校区"
+      ]
+    },
+    {
+      "category": "字段口径",
+      "label": "比较最新月份与上月的流水金额，按活动地点拆解",
+      "result": "passed",
+      "milliseconds": 0.402,
+      "observed": [
+        "校区"
+      ]
+    },
+    {
+      "category": "字段口径",
+      "label": "对照入账总额，按活动在哪个校区办分组",
+      "result": "passed",
+      "milliseconds": 0.155,
+      "observed": [
+        "校区"
+      ]
+    },
+    {
+      "category": "字段口径",
+      "label": "分析账面收入，按现金和转账方式拆解",
+      "result": "passed",
+      "milliseconds": 0.108,
+      "observed": [
+        "付款渠道"
+      ]
+    },
+    {
+      "category": "字段口径",
+      "label": "比较入账总额，按项目门类和校区拆解",
+      "result": "passed",
+      "milliseconds": 1.648,
+      "observed": [
+        "活动类别",
+        "校区"
+      ]
+    },
+    {
+      "category": "字段口径",
+      "label": "核查入账总额，按现金和转账方式以及校区拆解",
+      "result": "passed",
+      "milliseconds": 0.134,
+      "observed": [
+        "付款渠道",
+        "校区"
+      ]
+    },
+    {
+      "category": "字段口径",
+      "label": "比较入账总额，按校区／付款渠道拆解",
+      "result": "passed",
+      "milliseconds": 0.112,
+      "observed": [
+        "校区",
+        "付款渠道"
+      ]
+    },
+    {
+      "category": "字段口径",
+      "label": "比较入账总额，按成交地区拆解",
+      "result": "passed",
+      "milliseconds": 0.067,
+      "observed": [
+        "成交地区"
+      ]
+    },
+    {
+      "category": "周期与核算",
+      "label": "2026年1月与2025年12月",
+      "result": "passed",
+      "milliseconds": 12.972,
+      "observed": {
+        "actualDelta": -50,
+        "currentRows": 4,
+        "previousRows": 3
+      }
+    },
+    {
+      "category": "周期与核算",
+      "label": "2025年12月比2026年1月",
+      "result": "passed",
+      "milliseconds": 0.572,
+      "observed": {
+        "actualDelta": 50,
+        "currentRows": 3,
+        "previousRows": 4
+      }
+    },
+    {
+      "category": "周期与核算",
+      "label": "基期2025年12月、本期2026年1月",
+      "result": "passed",
+      "milliseconds": 0.285,
+      "observed": {
+        "actualDelta": -50,
+        "currentRows": 4,
+        "previousRows": 3
+      }
+    },
+    {
+      "category": "周期与核算",
+      "label": "2026-01-01至2026-01-08与2025-12-03至2025-12-12",
+      "result": "passed",
+      "milliseconds": 0.365,
+      "observed": {
+        "actualDelta": -35,
+        "currentRows": 2,
+        "previousRows": 2
+      }
+    },
+    {
+      "category": "周期与核算",
+      "label": "2026年1月21日至29日与2025年12月12日至24日",
+      "result": "passed",
+      "milliseconds": 0.258,
+      "observed": {
+        "actualDelta": -115,
+        "currentRows": 2,
+        "previousRows": 2
+      }
+    },
+    {
+      "category": "周期与核算",
+      "label": "2024年2月与2024年1月",
+      "result": "passed",
+      "milliseconds": 0.509,
+      "observed": {
+        "actualDelta": null,
+        "currentRows": 0,
+        "previousRows": 0
+      }
+    },
+    {
+      "category": "周期与核算",
+      "label": "2026年1月31日至31日与2025年12月3日至3日",
+      "result": "passed",
+      "milliseconds": 0.32,
+      "observed": {
+        "actualDelta": null,
+        "currentRows": 0,
+        "previousRows": 1
+      }
+    },
+    {
+      "category": "周期与核算",
+      "label": "2026/1和2025/12",
+      "result": "passed",
+      "milliseconds": 0.261,
+      "observed": {
+        "actualDelta": -50,
+        "currentRows": 4,
+        "previousRows": 3
+      }
+    },
+    {
+      "category": "连续追问",
+      "label": "改按付款方式",
+      "result": "passed",
+      "milliseconds": 0.365
+    },
+    {
+      "category": "连续追问",
+      "label": "再加上项目门类",
+      "result": "passed",
+      "milliseconds": 0.154
+    },
+    {
+      "category": "连续追问",
+      "label": "指标改为报销金额合计",
+      "result": "passed",
+      "milliseconds": 0.291
+    },
+    {
+      "category": "连续追问",
+      "label": "改为同比保留指标并校正闰日",
+      "result": "passed",
+      "milliseconds": 0.205
+    },
+    {
+      "category": "连续追问",
+      "label": "追问指定跨年周期",
+      "result": "passed",
+      "milliseconds": 0.362
+    },
+    {
+      "category": "连续追问",
+      "label": "连续换指标与分组仍保留已选日期",
+      "result": "passed",
+      "milliseconds": 0.195
+    },
+    {
+      "category": "连续追问",
+      "label": "跨口径调整清除旧引用",
+      "result": "passed",
+      "milliseconds": 0.109
+    },
+    {
+      "category": "连续追问",
+      "label": "保存后仍能恢复上一步口径",
+      "result": "passed",
+      "milliseconds": 0.424
+    },
+    {
+      "category": "需确认或拒绝",
+      "label": "比较2025年2月29日至29日与2025年1月1日至1日的入账总额，按校区拆解",
+      "result": "passed",
+      "milliseconds": 0.283,
+      "observed": {
+        "paused": true
+      }
+    },
+    {
+      "category": "需确认或拒绝",
+      "label": "比较2026年1月1日至20日与2026年1月12日至31日的入账总额，按校区拆解",
+      "result": "passed",
+      "milliseconds": 0.055,
+      "observed": {
+        "paused": true
+      }
+    },
+    {
+      "category": "需确认或拒绝",
+      "label": "比较入账总额，按校区和活动地点拆解",
+      "result": "passed",
+      "milliseconds": 0.061,
+      "observed": {
+        "paused": true
+      }
+    },
+    {
+      "category": "需确认或拒绝",
+      "label": "比较入账总额，按校区和车辆归属拆解",
+      "result": "passed",
+      "milliseconds": 0.105,
+      "observed": {
+        "paused": true
+      }
+    },
+    {
+      "category": "需确认或拒绝",
+      "label": "比较入账总额，按校区拆解，只看文化路",
+      "result": "passed",
+      "milliseconds": 0.044,
+      "observed": {
+        "paused": true
+      }
+    },
+    {
+      "category": "需确认或拒绝",
+      "label": "改按校区，排除异常",
+      "result": "passed",
+      "milliseconds": 0.132,
+      "observed": {
+        "paused": true
+      }
+    },
+    {
+      "category": "需确认或拒绝",
+      "label": "改看利润率",
+      "result": "passed",
+      "milliseconds": 0.051,
+      "observed": {
+        "paused": true
+      }
+    },
+    {
+      "category": "需确认或拒绝",
+      "label": "只看龙子湖",
+      "result": "passed",
+      "milliseconds": 0.058,
+      "observed": {
+        "paused": true
+      }
+    },
+    {
+      "category": "引用校验",
+      "label": "新版审核时限引用原文",
+      "result": "passed",
+      "milliseconds": 2.398,
+      "observed": {
+        "status": "answered",
+        "citations": 1,
+        "withheld": 0
+      }
+    },
+    {
+      "category": "引用校验",
+      "label": "旧版补贴上限引用原文",
+      "result": "passed",
+      "milliseconds": 0.179,
+      "observed": {
+        "status": "answered",
+        "citations": 1,
+        "withheld": 0
+      }
+    },
+    {
+      "category": "引用校验",
+      "label": "对照两版相互冲突的补贴金额",
+      "result": "passed",
+      "milliseconds": 0.188,
+      "observed": {
+        "status": "conflict",
+        "citations": 2,
+        "withheld": 0
+      }
+    },
+    {
+      "category": "引用校验",
+      "label": "单一版本不能成立为版本冲突",
+      "result": "passed",
+      "milliseconds": 0.05,
+      "observed": {
+        "status": "insufficient",
+        "citations": 0,
+        "withheld": 1
+      }
+    },
+    {
+      "category": "引用校验",
+      "label": "新版引用中的金额被写成旧版金额",
+      "result": "passed",
+      "milliseconds": 2.049,
+      "observed": {
+        "status": "insufficient",
+        "citations": 0,
+        "withheld": 1
+      }
+    },
+    {
+      "category": "引用校验",
+      "label": "审核日期被写成没有出处的天数",
+      "result": "passed",
+      "milliseconds": 0.152,
+      "observed": {
+        "status": "insufficient",
+        "citations": 0,
+        "withheld": 1
+      }
+    },
+    {
+      "category": "引用校验",
+      "label": "问题无依据且模型返回空声明",
+      "result": "passed",
+      "milliseconds": 0.022,
+      "observed": {
+        "status": "insufficient",
+        "citations": 0,
+        "withheld": 0
+      }
+    },
+    {
+      "category": "引用校验",
+      "label": "引用不存在的原文序号",
+      "result": "passed",
+      "milliseconds": 0.047,
+      "observed": {
+        "invalidCitationRejected": true
+      }
+    }
+  ]
+}

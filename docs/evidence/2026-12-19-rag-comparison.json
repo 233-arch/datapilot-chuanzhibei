@@ -1,0 +1,112 @@
+{
+  "checkedAt": "2026-12-19T06:27:36.751Z",
+  "model": "deepseek-flash",
+  "retrievalSourceSha256": "042b86eea66a3460465995698b4d7b167638c3abebe5eef5a82e6ae83e57b7a3",
+  "scope": "Four synthetic questions selected for a regression demonstration. Same answer engine and model; compare fixed context against retrieved context. Gold quote and expected status only. No independent blind test.",
+  "cases": [
+    {
+      "id": "claim-documents",
+      "strategy": "fixed-first-four",
+      "status": "insufficient",
+      "expectedStatus": "answered",
+      "goldenQuotes": 0,
+      "expectedQuotes": 1,
+      "passed": false,
+      "snippets": 4,
+      "providerRequests": 1,
+      "mode": "model",
+      "latencyMs": 461
+    },
+    {
+      "id": "claim-documents",
+      "strategy": "retrieved",
+      "status": "answered",
+      "expectedStatus": "answered",
+      "goldenQuotes": 1,
+      "expectedQuotes": 1,
+      "passed": true,
+      "snippets": 1,
+      "providerRequests": 1,
+      "mode": "model",
+      "latencyMs": 1022
+    },
+    {
+      "id": "order-stock",
+      "strategy": "fixed-first-four",
+      "status": "answered",
+      "expectedStatus": "answered",
+      "goldenQuotes": 1,
+      "expectedQuotes": 1,
+      "passed": true,
+      "snippets": 4,
+      "providerRequests": 1,
+      "mode": "model",
+      "latencyMs": 527
+    },
+    {
+      "id": "order-stock",
+      "strategy": "retrieved",
+      "status": "answered",
+      "expectedStatus": "answered",
+      "goldenQuotes": 1,
+      "expectedQuotes": 1,
+      "passed": true,
+      "snippets": 1,
+      "providerRequests": 1,
+      "mode": "model",
+      "latencyMs": 479
+    },
+    {
+      "id": "transfer-counting",
+      "strategy": "fixed-first-four",
+      "status": "insufficient",
+      "expectedStatus": "answered",
+      "goldenQuotes": 0,
+      "expectedQuotes": 1,
+      "passed": false,
+      "snippets": 4,
+      "providerRequests": 1,
+      "mode": "model",
+      "latencyMs": 768
+    },
+    {
+      "id": "transfer-counting",
+      "strategy": "retrieved",
+      "status": "answered",
+      "expectedStatus": "answered",
+      "goldenQuotes": 1,
+      "expectedQuotes": 1,
+      "passed": true,
+      "snippets": 1,
+      "providerRequests": 1,
+      "mode": "model",
+      "latencyMs": 423
+    },
+    {
+      "id": "invoice-platform",
+      "strategy": "fixed-first-four",
+      "status": "insufficient",
+      "expectedStatus": "insufficient",
+      "goldenQuotes": 0,
+      "expectedQuotes": 0,
+      "passed": true,
+      "snippets": 4,
+      "providerRequests": 1,
+      "mode": "model",
+      "latencyMs": 1742
+    },
+    {
+      "id": "invoice-platform",
+      "strategy": "retrieved",
+      "status": "insufficient",
+      "expectedStatus": "insufficient",
+      "goldenQuotes": 0,
+      "expectedQuotes": 0,
+      "passed": true,
+      "snippets": 0,
+      "providerRequests": 0,
+      "mode": "local",
+      "latencyMs": 0
+    }
+  ]
+}

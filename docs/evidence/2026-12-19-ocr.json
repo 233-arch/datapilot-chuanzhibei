@@ -1,0 +1,169 @@
+{
+  "checkedAt": "2026-12-19T06:27:46.725Z",
+  "mode": "local-tesseract",
+  "initializationMs": 925,
+  "sourceSha256": "0fcee7655975bc697a504be33c674130c0e25e05076fc85aafb7de5ec1136cf2",
+  "receiptImageSha256": "af53b0642da01917b613ae3d37f9d9a053193cd653a1ff0a29463c0893dc670b",
+  "inventoryImageSha256": "c8adb51063a41dde4e642e021448a8f00ca9b35284533302085a1e452b479953",
+  "cases": [
+    {
+      "name": "original",
+      "method": "grid",
+      "expectedMethod": "grid",
+      "rows": 3,
+      "columns": 4,
+      "exactCells": 16,
+      "expectedCells": 16,
+      "uncertain": 0,
+      "elapsedMs": 446,
+      "differences": []
+    },
+    {
+      "name": "resized-jpeg",
+      "method": "grid",
+      "expectedMethod": "grid",
+      "rows": 3,
+      "columns": 4,
+      "exactCells": 16,
+      "expectedCells": 16,
+      "uncertain": 0,
+      "elapsedMs": 458,
+      "differences": []
+    },
+    {
+      "name": "dark-theme",
+      "method": "grid",
+      "expectedMethod": "grid",
+      "rows": 3,
+      "columns": 4,
+      "exactCells": 16,
+      "expectedCells": 16,
+      "uncertain": 0,
+      "elapsedMs": 343,
+      "differences": []
+    },
+    {
+      "name": "inventory-with-blank",
+      "method": "grid",
+      "expectedMethod": "grid",
+      "rows": 3,
+      "columns": 4,
+      "exactCells": 16,
+      "expectedCells": 16,
+      "uncertain": 0,
+      "elapsedMs": 292,
+      "differences": []
+    },
+    {
+      "name": "borderless-receipt",
+      "method": "alignment",
+      "expectedMethod": "alignment",
+      "rows": 3,
+      "columns": 4,
+      "exactCells": 16,
+      "expectedCells": 16,
+      "uncertain": 0,
+      "elapsedMs": 528,
+      "differences": []
+    },
+    {
+      "name": "borderless-inventory-with-blank",
+      "method": "alignment",
+      "expectedMethod": "alignment",
+      "rows": 3,
+      "columns": 4,
+      "exactCells": 16,
+      "expectedCells": 16,
+      "uncertain": 0,
+      "elapsedMs": 373,
+      "differences": []
+    },
+    {
+      "name": "borderless-receipt-jpeg",
+      "method": "alignment",
+      "expectedMethod": "alignment",
+      "rows": 3,
+      "columns": 4,
+      "exactCells": 16,
+      "expectedCells": 16,
+      "uncertain": 0,
+      "elapsedMs": 547,
+      "differences": []
+    },
+    {
+      "name": "right-aligned-inventory",
+      "method": "alignment",
+      "expectedMethod": "alignment",
+      "rows": 3,
+      "columns": 4,
+      "exactCells": 16,
+      "expectedCells": 16,
+      "uncertain": 0,
+      "elapsedMs": 319,
+      "differences": []
+    },
+    {
+      "name": "receipt-with-explanatory-text",
+      "method": "manual",
+      "expectedMethod": "manual",
+      "rows": 3,
+      "columns": 4,
+      "exactCells": 16,
+      "expectedCells": 16,
+      "uncertain": 0,
+      "elapsedMs": 633,
+      "differences": []
+    }
+  ],
+  "receiptFlow": {
+    "amount": 1380.5,
+    "analyzedRows": 3,
+    "matched": 2,
+    "passed": 1,
+    "needsReview": 3,
+    "difference": "-20",
+    "photoRecord": 2,
+    "exportedRows": 4
+  },
+  "borderlessReceiptFlow": {
+    "amount": 1380.5,
+    "analyzedRows": 3,
+    "matched": 2,
+    "passed": 1,
+    "needsReview": 3,
+    "difference": "-20",
+    "photoRecord": 2,
+    "exportedRows": 4
+  },
+  "paragraphRejected": true,
+  "manualCase": {
+    "mixedRejectedByAuto": true,
+    "grid": {
+      "x": [
+        0.06756756756756757,
+        0.27111486486486486,
+        0.575168918918919,
+        0.754222972972973,
+        0.933277027027027
+      ],
+      "y": [
+        0.451348182883939,
+        0.5556858147713951,
+        0.6635404454865181,
+        0.7713950762016413,
+        0.8780773739742087
+      ]
+    },
+    "receiptFlow": {
+      "amount": 1380.5,
+      "analyzedRows": 3,
+      "matched": 2,
+      "passed": 1,
+      "needsReview": 3,
+      "difference": "-20",
+      "photoRecord": 2,
+      "exportedRows": 4
+    }
+  },
+  "scope": "Synthetic table variants, a paragraph rejection case, and a mixed screenshot with a manually marked area. No external model request."
+}

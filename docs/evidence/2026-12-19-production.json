@@ -1,0 +1,184 @@
+{
+  "buildId": "4156ce84-7ffb-4e01-a93a-6f6caa010d30",
+  "manifestSha256": "e97c14f3912d0245a996bf461559c587e7a5cdadf9668e51bab97993081dd870",
+  "status": "passed",
+  "verifiedAt": "2026-12-19T06:29:17.004Z",
+  "environment": "local-built-worker",
+  "home": {
+    "status": 200,
+    "htmlBytes": 61889
+  },
+  "assets": [
+    {
+      "path": "/_next/static/chunks/index-c0Q6I11K.js",
+      "bytes": 197463,
+      "sha256": "c90aa9c31e93cca6cd955a9cc173338a3bd7c6bd52d2b93856ee8664c3d1458b"
+    },
+    {
+      "path": "/_next/static/chunks/data-chart-D6wg7qK2.js",
+      "bytes": 66903,
+      "sha256": "990998e0f80897b28c0a4a33fb9c5a9d9912ae03cb660bdba313825c4dcadfff"
+    },
+    {
+      "path": "/_next/static/chunks/dashboard-DoFlr0_k.js",
+      "bytes": 13066,
+      "sha256": "2afa2f13f713acb1ee82bf380eeeacbc6e43ff248c6b6d91d7784ba420bbadea"
+    },
+    {
+      "path": "/_next/static/chunks/sql-workbench-BhMofqW5.js",
+      "bytes": 10212,
+      "sha256": "97906be3de5d9a47ad4bc7b37baef52b45280782c2a06577210833fdb192fb0b"
+    },
+    {
+      "path": "/_next/static/chunks/sql-runtime-BRu1hjng.js",
+      "bytes": 195254,
+      "sha256": "9a30cbd7a0c36eb8331b6115833cc85a4ce34b11787f7536865e927118d0b912"
+    },
+    {
+      "path": "/_next/static/chunks/reconciliation-CHZBrzAB.js",
+      "bytes": 82702,
+      "sha256": "ff4fe6f71a90b499dab62a7c005c28b48864a05f22423741bb9756062d218fe5"
+    },
+    {
+      "path": "/_next/static/chunks/image-import-Ct8ryl1L.js",
+      "bytes": 16774,
+      "sha256": "68d870c7ce1aeae9af80cc7fba32ed7542819d53a4d3cd442f84e422d150b8d7"
+    },
+    {
+      "path": "/_next/static/chunks/image-table-browser-ocr-CkAjcmGu.js",
+      "bytes": 9009,
+      "sha256": "dbbe7dd07dc4e947bb24ceb01a9799dce7b316d60dceaccd4eb8172aea918456"
+    },
+    {
+      "path": "/image-table-sample.png",
+      "bytes": 53087,
+      "sha256": "af53b0642da01917b613ae3d37f9d9a053193cd653a1ff0a29463c0893dc670b"
+    },
+    {
+      "path": "/receipt-review-example.json",
+      "bytes": 73300,
+      "sha256": "b67d287e134e49c7444affec111757bb8c91a062cd34f374563008d50a80118e"
+    },
+    {
+      "path": "/sql-runtime/duckdb.wasm.gz",
+      "bytes": 8128896,
+      "sha256": "e9dfd82b5a6eea70e5fd1d000c49c12c421b2004b30c98547e667c5cf4276618"
+    },
+    {
+      "path": "/sql-runtime/duckdb.worker.js",
+      "bytes": 773223,
+      "sha256": "fa889e6068c40426dea67c08cf16ce0cad7404eae94f6a2522adcabb5898eb93"
+    },
+    {
+      "path": "/ocr-runtime/tesseract.min.js",
+      "bytes": 62961,
+      "sha256": "000c27d9cd0def655f77b36c72a389c0ab13793aa31cb4d7aab56d09c0afbc7e"
+    },
+    {
+      "path": "/ocr-runtime/worker.min.js",
+      "bytes": 111307,
+      "sha256": "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d"
+    },
+    {
+      "path": "/ocr-runtime/tesseract-core-lstm.wasm.js",
+      "bytes": 3896484,
+      "sha256": "eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680"
+    },
+    {
+      "path": "/ocr-runtime/tesseract-core-simd-lstm.wasm.js",
+      "bytes": 3899472,
+      "sha256": "c58b46a4c796c0b8afccf77591d5b875b6896b45d402bbce8caa6f5362447b38"
+    },
+    {
+      "path": "/ocr-runtime/tesseract-core-relaxedsimd-lstm.wasm.js",
+      "bytes": 3905767,
+      "sha256": "861a536cf9ef8e63cb644d57bab39c388f37f7d6b6f60024b741c5f6b39a59b3"
+    },
+    {
+      "path": "/ocr-runtime/chi_sim.traineddata.gz",
+      "bytes": 1718768,
+      "sha256": "b8a23f10c7de500891eb458a8adc9cc58ab7f242f08b7d149f5e9aea4ad5db7c"
+    },
+    {
+      "path": "/ocr-runtime/eng.traineddata.gz",
+      "bytes": 2952873,
+      "sha256": "45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91"
+    },
+    {
+      "path": "/semantic-runtime/transformers.min.js",
+      "bytes": 587917,
+      "sha256": "8b5a3171f8876bab2b1820a7d65eb87628e3d30bb5ea85b9dd398e76eb34decb"
+    },
+    {
+      "path": "/semantic-runtime/ort-wasm-simd-threaded.mjs",
+      "bytes": 24381,
+      "sha256": "c57ca56328877353a575e51bbca6f18450027d6c9bf2307a2cb2c41363b4de9f"
+    },
+    {
+      "path": "/semantic-runtime/ort-wasm-simd-threaded.wasm",
+      "bytes": 14264838,
+      "sha256": "06ba057753da3847e4c24f02d91ab133455b0817c69a44993a9a53a2146df9e3"
+    },
+    {
+      "path": "/semantic-model/bge-small-zh-v1.5/config.json",
+      "bytes": 716,
+      "sha256": "d4193ead3a810fd694fa8a31d7fc72fbaebc0668b603e398734bf2f6538ff42f"
+    },
+    {
+      "path": "/semantic-model/bge-small-zh-v1.5/tokenizer.json",
+      "bytes": 439125,
+      "sha256": "48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26"
+    },
+    {
+      "path": "/semantic-model/bge-small-zh-v1.5/tokenizer_config.json",
+      "bytes": 367,
+      "sha256": "e6f3b96db926a37d4039995fbf5ad17de158dfb8f6343d607e4dbaad18d75f5a"
+    },
+    {
+      "path": "/semantic-model/bge-small-zh-v1.5/onnx/model_int8.onnx",
+      "bytes": 23903394,
+      "sha256": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5"
+    },
+    {
+      "path": "/_next/static/knowledge-semantic.worker-McfRHZD7.js",
+      "bytes": 7232,
+      "sha256": "236692fc8230b7427788743ae22247374b102179a801f573267524b082dae206"
+    }
+  ],
+  "analysisHttp": "PASS HTTP status, invalid payload, request limits, SSE analysis, contextual filters, invalid context and honest unsupported-intent errors.",
+  "model": {
+    "mode": "demo",
+    "unconfiguredRejected": true,
+    "realModelChecked": false
+  },
+  "rejectedWithoutKey": [
+    {
+      "route": "workflow",
+      "status": 409
+    },
+    {
+      "route": "knowledge",
+      "status": 409
+    },
+    {
+      "route": "image-table",
+      "status": 409
+    },
+    {
+      "route": "model-health",
+      "status": 409
+    },
+    {
+      "route": "explain",
+      "status": 409
+    },
+    {
+      "route": "workflow",
+      "status": 409
+    },
+    {
+      "route": "image-table",
+      "status": 409
+    }
+  ]
+}

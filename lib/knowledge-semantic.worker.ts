@@ -64,14 +64,14 @@ self.onmessage = async (event: MessageEvent<SemanticRequest & { id: string }>) =
     }
     progress(fields ? "正在比较分组短语与字段释义…" : "正在比较问题与原文含义…");
     const queries = phrases.map(semanticQuestion);
-    if (fields) queries.push(...phrases.map(phrase => phrase.trim().normalize("NFKC")));
+    queries.push(...phrases.map(phrase => phrase.trim().normalize("NFKC")));
     const vectors = (await embed(queries, { pooling: "cls", normalize: true })).tolist() as number[][];
     const recordVectors = cached.vectors;
     const result = phrases.map((phrase, index) => {
       const ranking = rankSemanticPassages(records, recordVectors, vectors[index]);
       const matches = fields
         ? semanticFieldCandidate(rankSemanticPassages(records, recordVectors, vectors[index + phrases.length]), ranking)
-        : semanticCandidates(ranking, phrase, request.passages);
+        : semanticCandidates(ranking, phrase, request.passages, rankSemanticPassages(records, recordVectors, vectors[index + phrases.length]));
       return { question: phrase, matches };
     });
     self.postMessage({ id, result });
