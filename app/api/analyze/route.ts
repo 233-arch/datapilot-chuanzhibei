@@ -21,7 +21,9 @@ export async function POST(request: Request) {
   if (configError) return rejectModelRequest(request, configError);
   const length = Number(request.headers.get("content-length") || "0");
   if (length > 100000)
-    return Response.json({ error: "请求过大。" }, { status: 413, headers });
+    // Drain modest over-limit bodies within a fixed byte/time budget so the
+    // next request can reuse its HTTP connection. The analysis limit is unchanged.
+    return rejectModelRequest(request, Response.json({ error: "请求过大。" }, { status: 413, headers }), 128 * 1024);
   let payload;
   try {
     const text = await request.text();
