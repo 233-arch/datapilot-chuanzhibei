@@ -1,0 +1,103 @@
+{
+  "checkedAt": "2026-12-19T08:54:57.831Z",
+  "scope": "合成材料与对账计算、复验、证据导出自验",
+  "humanObservations": false,
+  "cases": [
+    {
+      "dataKind": "合成校园活动台账",
+      "set": "A",
+      "stages": {
+        "初版": {
+          "hits": 6,
+          "falsePositivesIncludingWrongLabels": 0,
+          "missesIncludingWrongLabels": 0,
+          "precision": 1,
+          "recall": 1,
+          "evidencePass": 6,
+          "evidenceChecked": 6,
+          "missingIds": [],
+          "unexpectedIds": [],
+          "wrongLabels": [],
+          "wrongSourceIds": []
+        },
+        "复验": {
+          "hits": 9,
+          "falsePositivesIncludingWrongLabels": 0,
+          "missesIncludingWrongLabels": 0,
+          "precision": 1,
+          "recall": 1,
+          "evidencePass": 9,
+          "evidenceChecked": 9,
+          "missingIds": [],
+          "unexpectedIds": [],
+          "wrongLabels": [],
+          "wrongSourceIds": []
+        }
+      },
+      "lockedInputs": {
+        "01_报销登记.csv": {
+          "rows": 96,
+          "sha256": "47bb59474dc11118d735db6bb324b9f103e7ed1cd1002b380518d2295f2258d1"
+        },
+        "02_付款流水_初版.csv": {
+          "rows": 97,
+          "sha256": "47b3bf913c480e84deef65058142f164d484c56610d1a0d32e870f0bc2ad367c"
+        },
+        "03_付款流水_修订版.csv": {
+          "rows": 96,
+          "sha256": "04485acb93b956b314ea658bf4015832a81e149f367e5e3d63ca58dd17ed4643"
+        }
+      },
+      "importedSharedRuleTemplate": true,
+      "identicalExportAfterHandoff": true
+    },
+    {
+      "dataKind": "合成校园活动台账",
+      "set": "B",
+      "stages": {
+        "初版": {
+          "hits": 6,
+          "falsePositivesIncludingWrongLabels": 0,
+          "missesIncludingWrongLabels": 0,
+          "precision": 1,
+          "recall": 1,
+          "evidencePass": 6,
+          "evidenceChecked": 6,
+          "missingIds": [],
+          "unexpectedIds": [],
+          "wrongLabels": [],
+          "wrongSourceIds": []
+        },
+        "复验": {
+          "hits": 9,
+          "falsePositivesIncludingWrongLabels": 0,
+          "missesIncludingWrongLabels": 0,
+          "precision": 1,
+          "recall": 1,
+          "evidencePass": 9,
+          "evidenceChecked": 9,
+          "missingIds": [],
+          "unexpectedIds": [],
+          "wrongLabels": [],
+          "wrongSourceIds": []
+        }
+      },
+      "lockedInputs": {
+        "01_报销登记.csv": {
+          "rows": 96,
+          "sha256": "ea9e32c0f21cc60233c6795eb00136229fd62b22afeff1aed937514c3723116f"
+        },
+        "02_付款流水_初版.csv": {
+          "rows": 97,
+          "sha256": "0004a009c527b40eb9f3eae8ca5566ff2102770598720701b3a6341405202b1d"
+        },
+        "03_付款流水_修订版.csv": {
+          "rows": 96,
+          "sha256": "eeb7b64f0818c16ddd70e20fa00ee8fa61035a1a85f5944234f90b3e74ec2fc9"
+        }
+      },
+      "importedSharedRuleTemplate": true,
+      "identicalExportAfterHandoff": true
+    }
+  ]
+}

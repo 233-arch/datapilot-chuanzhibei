@@ -15,7 +15,7 @@ const organizer = (...args) => execFileSync(python, ["scripts/campus_reconcile_t
 organizer("generate", materials);
 
 mkdirSync(modules, { recursive: true });
-for (const name of ["data-engine", "reconcile", "reconcile-follow-up", "image-table", "content-digest", "reconcile-schema", "reconcile-review"]) {
+for (const name of ["data-engine", "reconcile", "reconcile-follow-up", "image-table", "content-digest", "reconcile-schema", "reconcile-review", "reconcile-rule-template"]) {
   const { outputText } = transpileModule(readFileSync(`lib/${name}.ts`, "utf8"), {
     compilerOptions: { target: ScriptTarget.ES2022, module: ModuleKind.ES2022 },
   });
@@ -26,8 +26,10 @@ const { parseCSV } = await load("data-engine");
 const { reconcileTables, reconciliationCsv } = await load("reconcile");
 const { createReconcileReview, inspectReconcileReview } = await load("reconcile-review");
 const { followUpCsv, verifyReplacement } = await load("reconcile-follow-up");
+const { exportReconcileRuleTemplate, readReconcileRuleTemplate, resolveReconcileRuleTemplate } = await load("reconcile-rule-template");
 
 const cases = [];
+let sharedTemplate;
 for (const form of ["A", "B"]) {
   const answer = join(materials, "主持人材料", `${form}_答案.json`);
   const locked = JSON.parse(readFileSync(answer, "utf8"));
@@ -42,11 +44,15 @@ for (const form of ["A", "B"]) {
   const left = datasets.get("01_报销登记.csv");
   const right = datasets.get("02_付款流水_初版.csv");
   const revised = datasets.get("03_付款流水_修订版.csv");
-  const plan = {
+  const intendedPlan = {
     keys: [{ left: "报销编号", right: "业务编号" }],
     fields: [{ left: "申报金额（元）", right: "实付金额（元）", kind: "number", tolerance: locked.tolerance }],
     trimKeys: false,
   };
+  // The same row-independent template is used for both independent batches.
+  sharedTemplate ??= exportReconcileRuleTemplate(intendedPlan);
+  const plan = resolveReconcileRuleTemplate(await readReconcileRuleTemplate(new Blob([sharedTemplate])), left, right, []);
+  assert.equal(exportReconcileRuleTemplate(plan), exportReconcileRuleTemplate(intendedPlan));
   const report = reconcileTables(left, right, plan);
   const replayed = await inspectReconcileReview(await createReconcileReview({ left, right, plan, report }));
   const initial = reconciliationCsv(report, left, right, plan);
@@ -63,9 +69,10 @@ for (const form of ["A", "B"]) {
     assert.deepEqual([stage.hits, stage.falsePositivesIncludingWrongLabels, stage.missesIncludingWrongLabels, stage.evidencePass],
       [count, 0, 0, count], JSON.stringify(stage));
   }
-  cases.push({ ...score, lockedInputs: locked.files, identicalExportAfterHandoff: true });
+  cases.push({ ...score, lockedInputs: locked.files, importedSharedRuleTemplate: true, identicalExportAfterHandoff: true });
   console.log(`PASS campus trial ${form}: 6 initial, 9 retest, 15 exact evidence locators, identical handoff`);
 }
+writeFileSync(join(materials, "校园对账_通用核验规则模板.json"), sharedTemplate + "\n");
 writeFileSync("outputs/campus-trial-engine-evaluation.json", JSON.stringify({
   checkedAt: new Date().toISOString(), scope: "合成材料与对账计算、复验、证据导出自验", humanObservations: false, cases,
 }, null, 2) + "\n");

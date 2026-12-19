@@ -1,0 +1,116 @@
+{
+  "asOf": "2026-12-19",
+  "scope": "公开价格、既有真实API用量及合成台账工程证据。服务价格、工时和购买方时间价值为假设，未取得付费记录。",
+  "evidence": {
+    "model": {
+      "path": "docs/evidence/2026-12-19-workflow-model.json",
+      "sha256": "ff505128bc3f51118744cceda725361c5eef579d3facee359c1d3b3da2234a97"
+    },
+    "campus": {
+      "path": "docs/evidence/2026-12-19-commercial-campus.json",
+      "sha256": "444852721026fe383987811ceca8782bfdded50eda14fd735e543bec4ac8b830"
+    }
+  },
+  "api": {
+    "model": "deepseek-flash",
+    "pricingSource": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+    "pricingDate": "2026-12-19",
+    "peakRmbPerMillion": {
+      "uncachedInput": 2,
+      "output": 8
+    },
+    "offPeakRmbPerMillion": {
+      "uncachedInput": 1,
+      "output": 4
+    },
+    "observedCalls": [
+      {
+        "case": "检索定义辅助计划",
+        "input": 684,
+        "output": 50
+      },
+      {
+        "case": "根据自定义业务释义选择分组",
+        "input": 686,
+        "output": 38
+      },
+      {
+        "case": "保留已知分组并理解自定义业务释义",
+        "input": 691,
+        "output": 38
+      },
+      {
+        "case": "利润率带原文回答",
+        "input": 477,
+        "output": 52
+      },
+      {
+        "case": "订单去重带原文回答",
+        "input": 481,
+        "output": 52
+      }
+    ],
+    "totalInput": 3019,
+    "totalOutput": 230,
+    "estimatedPeakTotalRmb": "0.007878",
+    "estimatedOffPeakTotalRmb": "0.003939",
+    "estimatedPeakMeanPerCallRmb": "0.0015756",
+    "equalMixPeakPer1000Rmb": "1.5756",
+    "stressCase": {
+      "inputPerCall": 4000,
+      "outputPerCall": 500,
+      "calls": 1000,
+      "peakRmb": "12.00"
+    }
+  },
+  "functionalEvidence": {
+    "syntheticSets": 2,
+    "stageFindings": 30,
+    "sourceChecks": 30,
+    "falsePositives": 0,
+    "misses": 0,
+    "handoffReplays": 2,
+    "sharedTemplateImports": 2,
+    "humanObservations": false
+  },
+  "businessAssumptions": {
+    "supportHourlyCostRmb": 60,
+    "purchaserTimeValueRmbPerHour": 30,
+    "oneTimeLaunchBudgetRmb": 1200,
+    "plans": [
+      {
+        "name": "社团试点服务",
+        "price": 399,
+        "supportHours": 3,
+        "infraAllocation": 30,
+        "reserve": 30,
+        "directCost": 240,
+        "contribution": 159,
+        "contributionRatePct": "39.85",
+        "breakEvenUnits": 8,
+        "purchaserBreakEvenHours": "13.30"
+      },
+      {
+        "name": "机构年度服务",
+        "price": 1499,
+        "supportHours": 11,
+        "infraAllocation": 120,
+        "reserve": 100,
+        "directCost": 880,
+        "contribution": 619,
+        "contributionRatePct": "41.29",
+        "breakEvenUnits": 2,
+        "purchaserBreakEvenHours": "49.97"
+      }
+    ],
+    "pilotScenario": {
+      "potentialVoluntaryTrialGroups": 4,
+      "assumedPaidGroups": 2,
+      "revenue": 798,
+      "directCost": 480,
+      "contribution": 318,
+      "afterLaunchBudget": -882
+    },
+    "paymentRecordsAvailable": false
+  }
+}
