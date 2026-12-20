@@ -1,7 +1,7 @@
 "use client";
-import { Activity, ArrowRight, BarChart3, Clock3, Code2, Database, FileText, FlaskConical, GitCompareArrows, LayoutDashboard, ShieldCheck, Sparkles, Table2 } from "lucide-react";
+import { Activity, BookOpen, ArrowRight, BarChart3, Clock3, Code2, Database, FileText, FlaskConical, GitCompareArrows, LayoutDashboard, ShieldCheck, Sparkles, Table2 } from "lucide-react";
 import type { ReactNode } from "react";
-import { nextPages, RECEIPT_DEMO_HASH, workspacePages, type WorkspacePage } from "@/lib/workspace-navigation";
+import { nextPages, tourPaths, workspacePages, type WorkspacePage } from "@/lib/workspace-navigation";
 import type { WorkflowPlan } from "@/lib/workbench";
 const icons = { overview: LayoutDashboard, datasets: Database, preview: Table2, quality: ShieldCheck, reconcile: GitCompareArrows, charts: BarChart3, dashboard: LayoutDashboard, sql: Code2, diagnostics: Activity, intelligence: Sparkles, lab: FlaskConical, reports: FileText };
 const toolPages = ["preview", "quality", "reconcile", "charts", "dashboard", "sql", "diagnostics", "intelligence", "lab"] as const;
@@ -17,12 +17,20 @@ export function PageNavigation({ current, onNavigate }: { current: WorkspacePage
 export function PageSwitcher({ current, onNavigate }: { current: WorkspacePage; onNavigate: (page: WorkspacePage) => void }) {
   return <label className="mobile-page-switcher">切换页面<select aria-label="切换页面" value={current} onChange={event => onNavigate(event.target.value as WorkspacePage)}>{workspacePages.map(page => <option key={page.id} value={page.id}>{page.title}</option>)}</select></label>;
 }
-export function ReceiptDemoLink() {
-  return <a className="home-receipt-demo" href={RECEIPT_DEMO_HASH} aria-labelledby="home-receipt-title" aria-describedby="home-receipt-description">
-    <span className="home-receipt-icon"><ShieldCheck size={22} aria-hidden="true" /></span>
-    <span><strong id="home-receipt-title">体验校园报销核验</strong><span id="home-receipt-description" className="home-receipt-description">用合成票据核对差额、查看原图并复验修正结果。</span></span>
-    <ArrowRight size={18} aria-hidden="true" />
-  </a>;
+const tours = [
+  { href: tourPaths.receipt, icon: ShieldCheck, title: "校园报销核验", text: "查清票据差额，复验修正表" },
+  { href: tourPaths.analysis, icon: BarChart3, title: "经营变化分析", text: "按地区和渠道拆解销售变化" },
+  { href: tourPaths.policy, icon: BookOpen, title: "报销制度对比", text: "查原文，对照两版到账时限" },
+];
+export function QuickTours() {
+  return <section className="dp-tours" aria-label="快速体验">
+    <header><h2>快速体验</h2><span>合成样例 · 无需 API</span></header>
+    <div>{tours.map(({ href, icon: Icon, title, text }) =>
+      <a key={href} href={href} aria-label={"体验" + title}>
+        <span><Icon size={21} /><ArrowRight size={18} /></span>
+        <strong>{title}</strong><span>{text}</span>
+      </a>)}</div>
+  </section>;
 }
 export function WorkspaceHome({ onNavigate, rows, issues, analyses, recent, templates, collection, diagnosticPlan }: { onNavigate: (page: WorkspacePage) => void; rows: number; issues: number; analyses: number; recent: WorkspacePage[]; templates: ReactNode; collection: ReactNode; diagnosticPlan: WorkflowPlan | null }) {
   const last = workspacePages.find(page => page.id === recent[0]);

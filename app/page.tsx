@@ -86,7 +86,7 @@ import { collectReportAnalyses, selectReportAnalyses, markdownReport } from "@/l
 import { previewCleaning } from "@/lib/quality-audit";
 import type { QualityChange } from "@/lib/data-engine";
 import { ActiveInsights } from "@/components/exploration/active-insights";
-import { PageNavigation, PageSwitcher, WorkspaceHome, NextPages, ReceiptDemoLink } from "@/components/exploration/page-navigation";
+import { PageNavigation, PageSwitcher, WorkspaceHome, NextPages, QuickTours } from "@/components/exploration/page-navigation";
 import { useWorkspaceNavigation } from "@/hooks/use-workspace-navigation";
 import { useRecentPages } from "@/hooks/use-recent-pages";
 import { workspacePages, stateFromPage, type WorkspacePage, type WorkspaceTab, type WorkspaceView } from "@/lib/workspace-navigation";
@@ -472,7 +472,7 @@ export default function Home() {
   const [libraryOperation, setLibraryOperation] = useState("");
   const [removedCopy, setRemovedCopy] = useState<WorkspaceSnapshot | null>(null);
   const libraryLock = useRef(false);
-  const { page: currentPage, receiptDemo } = useWorkspaceNavigation(ready, view, tab, setView, setTab);
+  const { page: currentPage, receiptDemo, analysisTour, tourTitle } = useWorkspaceNavigation(ready, view, tab, setView, setTab);
   useEffect(() => { if (currentPage !== "sql") setSqlReplay(null); }, [currentPage]);
   useEffect(() => {
     if (currentPage !== "reconcile" && dialog === "reconcile-image") {
@@ -1367,7 +1367,7 @@ export default function Home() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   function navigatePage(page: WorkspacePage) {
-    if (receiptDemo && page === "reconcile") window.location.hash = "#/reconcile";
+    if (tourTitle && page === currentPage) window.location.hash = "#/" + page;
     const state = stateFromPage(page);
     setView(state.view);
     if (state.tab) setTab(state.tab);
@@ -1398,7 +1398,7 @@ export default function Home() {
     {libraryOperation && <div className="workspace-operation" role="status" aria-live="polite"><div><LoaderCircle size={24} className="spin" />{libraryOperation}</div></div>}
     <div
       inert={!!libraryOperation}
-      className={`app-shell ${!assistant ? "assistant-hidden" : ""} ${mobileChat ? "mobile-chat-open" : ""}`}
+      className={`app-shell ${tourTitle || !assistant ? "assistant-hidden" : ""} ${!tourTitle && mobileChat ? "mobile-chat-open" : ""}`}
     >
       {pendingFiles && (
         <Suspense fallback={<ToolLoading />}>
@@ -1533,7 +1533,7 @@ export default function Home() {
             >
               <Settings2 size={17} /><span>设置与 API</span>
             </button>
-            {view !== "datasets" && currentPage !== "reconcile" && <button className="workspace-assistant-trigger" aria-label="分析助手" aria-expanded={assistant} title="打开或收起分析助手" onClick={() => { setAssistant(!assistant); setMobileChat(!assistant); }}><Sparkles size={17} /><span>分析助手</span></button>}
+            {!analysisTour && view !== "datasets" && currentPage !== "reconcile" && <button className="workspace-assistant-trigger" aria-label="分析助手" aria-expanded={assistant} title="打开或收起分析助手" onClick={() => { setAssistant(!assistant); setMobileChat(!assistant); }}><Sparkles size={17} /><span>分析助手</span></button>}
           </div>
         </header>
         <div className="content-shell">
@@ -1542,13 +1542,13 @@ export default function Home() {
               <div>
                 <div className="workspace-heading-label"><span />{view === "workspace" ? "数据工作空间" : view === "datasets" ? "数据管理" : "分析成果"}</div>
                 <h1 id="workspace-page-title" tabIndex={-1}>
-                  {receiptDemo ? "校园报销核验" : pageInfo.title}
+                  {tourTitle || pageInfo.title}
                 </h1>
                 <p>
-                  {receiptDemo ? "用合成票据练习核对差额、复验修正表和导出证据。" : pageInfo.description}
+                  {receiptDemo ? "用合成票据练习核对差额、复验修正表和导出证据。" : analysisTour ? "独立样例，离开后自动清空练习内容。工作区的数据和设置保持不变。" : pageInfo.description}
                 </p>
               </div>
-              {currentPage !== "reconcile" && <button
+              {!analysisTour && currentPage !== "reconcile" && <button
                 className="button primary"
                 onClick={() => {
                   setError("");
@@ -1567,7 +1567,7 @@ export default function Home() {
             </div>}
             <PageSwitcher current={currentPage} onNavigate={navigatePage} />
             <PanelBoundary key={`${dataset.id}:${currentPage}`} onHome={() => navigatePage("overview")}>
-            {view !== "datasets" && currentPage !== "reconcile" && <div className="workspace-context">
+            {!analysisTour && view !== "datasets" && currentPage !== "reconcile" && <div className="workspace-context">
             <button className="dataset-banner" aria-label="查看当前数据集" onClick={() => { setView("workspace"); setTab("preview"); }}>
               <div className="dataset-file-icon">
                 <FileSpreadsheet size={21} />
@@ -1591,7 +1591,7 @@ export default function Home() {
             </div>}
             {view === "workspace" && (
               <>
-                {tab !== "quality" && tab !== "reconcile" && !activeSqlReplay && scopeFilters.length > 0 && !scopeDataset.rows.length && <div className="workspace-notice" role="status">
+                {!analysisTour && tab !== "quality" && tab !== "reconcile" && !activeSqlReplay && scopeFilters.length > 0 && !scopeDataset.rows.length && <div className="workspace-notice" role="status">
                   <Filter size={20} /><div><strong>当前条件没有匹配的数据</strong><p>放宽联动筛选，或恢复全部记录后继续分析。</p></div>
                   <button className="button subtle" onClick={() => changeScope([])}><RotateCcw size={15} />重置筛选</button>
                 </div>}
@@ -1615,13 +1615,13 @@ export default function Home() {
                 {tab === "overview" && (
                   <>
                     <AnalysisLaunch key={dataset.id} home fields={dataset.columns} scopeLabel={`${scopeDataset.rows.length.toLocaleString()} 条记录${scopeFilters.length ? " · 已筛选" : " · 全部数据"}`} questions={starters} model={!!visitorModel} busy={busy} onAsk={text => { setPreviewFirst(true); void ask(text, true); }} />
+                    <QuickTours />
                     <ActiveInsights dataset={dataset} profile={profile} filters={scopeFilters}
                       onQuality={() => navigatePage("quality")}
                       onDiagnostic={comparison => {
                         setTools(previous => ({ ...previous, diagnostic: { ...previous.diagnostic, date: comparison.date, metric: comparison.metric, dimension: comparison.dimension, current: comparison.current, previous: comparison.previous } }));
                         navigatePage("diagnostics");
                       }} />
-                    <ReceiptDemoLink />
                     <div className="overview-section-heading"><h2>数据概况</h2><span>{scopeFilters.length ? "当前筛选范围" : "全部记录"}<i />{formatNumber(scopeDataset.rows.length)} 条数据</span></div>
                     <div className="metric-grid">
                       <div className="metric-card">
@@ -1938,7 +1938,8 @@ export default function Home() {
                 {tab === "intelligence" && (
                   <Suspense fallback={<ToolLoading />}>
                     <LazyIntelligence
-                      key={dataset.id}
+                      tour={analysisTour}
+                      key={analysisTour || dataset.id}
                       dataset={dataset}
                       profile={profile}
                       filters={scopeFilters}
@@ -2181,7 +2182,7 @@ export default function Home() {
                   setEvidenceFilter(null); setDialog("evidence");
                 }} />
             )}
-            <NextPages current={currentPage} onNavigate={navigatePage} />
+            {!tourTitle && <NextPages current={currentPage} onNavigate={navigatePage} />}
             </PanelBoundary>
             <footer className="workspace-footer">
               <span>
@@ -2193,8 +2194,8 @@ export default function Home() {
               </span>
             </footer>
           </main>
-          {assistant && mobileChat && <button className="assistant-backdrop" aria-label="关闭分析助手遮罩" onClick={() => { setAssistant(false); setMobileChat(false); }} />}
-          {assistant && (
+          {!tourTitle && assistant && mobileChat && <button className="assistant-backdrop" aria-label="关闭分析助手遮罩" onClick={() => { setAssistant(false); setMobileChat(false); }} />}
+          {!tourTitle && assistant && (
             <aside className="assistant-panel" aria-label="分析助手">
               <div className="assistant-header">
                 <span className="assistant-symbol">

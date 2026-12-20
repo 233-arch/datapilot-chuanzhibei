@@ -11,6 +11,8 @@ import { holdoutDocuments, holdoutQuestions } from "./fixtures/knowledge-semanti
 import { libraryDocuments, libraryQuestions } from "./fixtures/knowledge-public-library.mjs";
 import { sprintDocuments, sprintQuestions } from "./fixtures/knowledge-sprint-regression.mjs";
 
+import { campusQuestions, campusDocuments } from "./fixtures/knowledge-campus-review.mjs";
+
 const work = resolve("work/semantic-eval");
 await mkdir(work, { recursive: true });
 async function compile(name) {
@@ -116,6 +118,7 @@ try {
   cases = await evaluate(documents, [...questions, ...paraphrases], i => i < questions.length ? "original" : "paraphrase");
   cases.push(...await evaluate(holdoutDocuments, holdoutQuestions, () => "additional-scenarios"));
   cases.push(...await evaluate(sprintDocuments, sprintQuestions, () => "sprint-regression"));
+  cases.push(...await evaluate(campusDocuments, campusQuestions, () => "campus-review"));
   libraryCases = await evaluateLibraryQuestions();
 } finally { await embed.dispose(); }
 
@@ -144,19 +147,22 @@ const publicLibrary = {
 const report = {
   checkedAt: new Date().toISOString(), model: semantic.SEMANTIC_MODEL, precision: "int8", backend: "onnx-cpu",
   modelSha256: digest(await readFile(resolve(env.localModelPath, semantic.SEMANTIC_MODEL, "onnx/model_int8.onnx"))),
-  fixturesSha256: digest(Buffer.concat(await Promise.all(["knowledge-retrieval", "knowledge-paraphrases", "knowledge-semantic-holdout", "knowledge-public-library", "knowledge-sprint-regression"].map(name => readFile(`scripts/fixtures/${name}.mjs`))))),
+  fixturesSha256: digest(Buffer.concat(await Promise.all(["knowledge-retrieval", "knowledge-paraphrases", "knowledge-semantic-holdout", "knowledge-public-library", "knowledge-sprint-regression", "knowledge-campus-review"].map(name => readFile(`scripts/fixtures/${name}.mjs`))))),
+  campusFixtureSha256: digest(await readFile("scripts/fixtures/knowledge-campus-review.mjs")),
+  keywordSourceSha256: digest(await readFile("lib/knowledge.ts")),
   retrievalSourceSha256: digest(await readFile("lib/knowledge-semantic.ts")),
   initializationMs, inferenceMs: Math.round(performance.now() - inferenceStart),
   original: measures(cases.filter(item => item.kind === "original")),
   paraphrases: measures(cases.filter(item => item.kind === "paraphrase")),
   additionalScenarios: measures(cases.filter(item => item.kind === "additional-scenarios")),
   sprintRegression: measures(cases.filter(item => item.kind === "sprint-regression")),
+  campusReview: measures(cases.filter(item => item.kind === "campus-review")),
   cases, publicLibrary, libraryCases,
   scope: "Manually labeled synthetic passages and short notes from public library pages. Measures retrieval, not model-generated accuracy. No provider request.",
 };
 await mkdir("outputs", { recursive: true });
 await writeFile("outputs/semantic-knowledge-evaluation.json", `${JSON.stringify(report, null, 2)}\n`);
-for (const [group, metrics] of Object.entries({ original: report.original, paraphrases: report.paraphrases, additionalScenarios: report.additionalScenarios, sprintRegression: report.sprintRegression })) {
+for (const [group, metrics] of Object.entries({ original: report.original, paraphrases: report.paraphrases, additionalScenarios: report.additionalScenarios, sprintRegression: report.sprintRegression, campusReview: report.campusReview })) {
   console.log(group);
   console.table(metrics);
 }
@@ -177,6 +183,8 @@ if (process.argv.includes("--assert") && (
   // Require at least 12 on both, retain the complete per-case report, and keep refusal checks strict.
   report.paraphrases.semantic.allRelevantIn4 < 12 ||
   report.additionalScenarios.semantic.allRelevantIn4 < 7 ||
+  report.campusReview.combined.allRelevantIn4 < 22 ||
+  report.campusReview.combined.unsupportedWithCandidates > 0 ||
   report.sprintRegression.combined.allRelevantIn4 < 6 ||
   report.sprintRegression.combined.unsupportedWithCandidates > 0 ||
   report.additionalScenarios.semantic.unsupportedWithCandidates > 0 ||

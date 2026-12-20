@@ -16,8 +16,18 @@ export type WorkspacePage = typeof workspacePages[number]["id"];
 export type WorkspaceTab = Exclude<WorkspacePage, "datasets" | "reports">;
 export type WorkspaceView = "workspace" | "datasets" | "reports";
 export const RECEIPT_DEMO_HASH = "#/reconcile/receipt";
+export const tourPaths = {
+  receipt: RECEIPT_DEMO_HASH,
+  analysis: "#/intelligence/analysis",
+  policy: "#/intelligence/policy",
+} as const;
+export type Tour = keyof typeof tourPaths;
+export function tourFromHash(hash: string): Tour | null {
+  return (Object.keys(tourPaths) as Tour[]).find(key => tourPaths[key] === hash) ?? null;
+}
 export function parseWorkspacePage(hash: string): WorkspacePage | null {
-  if (hash === RECEIPT_DEMO_HASH) return "reconcile";
+  const tour = tourFromHash(hash);
+  if (tour) return tour === "receipt" ? "reconcile" : "intelligence";
   const key = hash.replace(/^#\//, "");
   return workspacePages.some(page => page.id === key) ? key as WorkspacePage : null;
 }

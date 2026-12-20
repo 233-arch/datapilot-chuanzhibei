@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { pageFromState, parseWorkspacePage, RECEIPT_DEMO_HASH, stateFromPage, workspacePages, type WorkspaceTab, type WorkspaceView } from "@/lib/workspace-navigation";
+import { pageFromState, parseWorkspacePage, tourFromHash, type Tour, stateFromPage, workspacePages, type WorkspaceTab, type WorkspaceView } from "@/lib/workspace-navigation";
 
 /** URL fragments keep one shared data workspace mounted; history contains page IDs only. */
 export function useWorkspaceNavigation(ready: boolean, view: WorkspaceView, tab: WorkspaceTab, setView: (view: WorkspaceView) => void, setTab: (tab: WorkspaceTab) => void) {
@@ -8,7 +8,7 @@ export function useWorkspaceNavigation(ready: boolean, view: WorkspaceView, tab:
   const previous = useRef("");
   const incoming = useRef<string | null>(null);
   const page = pageFromState(view, tab);
-  const [receiptDemo, setReceiptDemo] = useState(false);
+  const [tour, setTour] = useState<Tour | null>(null);
   const current = useRef(page);
   current.current = page;
   useEffect(() => {
@@ -17,8 +17,8 @@ export function useWorkspaceNavigation(ready: boolean, view: WorkspaceView, tab:
       const requested = window.location.hash;
       const target = parseWorkspacePage(requested) || "overview";
       const hash = `#/${target}`;
-      const demo = requested === RECEIPT_DEMO_HASH;
-      setReceiptDemo(demo);
+      const demo = tourFromHash(requested);
+      setTour(demo);
       if (!demo && requested !== hash) window.history.replaceState(null, "", hash);
       previous.current = hash;
       if (demo) window.scrollTo({ top: 0, behavior: "instant" });
@@ -39,8 +39,8 @@ export function useWorkspaceNavigation(ready: boolean, view: WorkspaceView, tab:
       initialized.current = true;
       const requested = window.location.hash;
       const target = parseWorkspacePage(requested) || (requested ? "overview" : null);
-      const demo = requested === RECEIPT_DEMO_HASH;
-      setReceiptDemo(demo);
+      const demo = tourFromHash(requested);
+      setTour(demo);
       if (target && target !== page) {
         incoming.current = `#/${target}`;
         const state = stateFromPage(target);
@@ -56,19 +56,22 @@ export function useWorkspaceNavigation(ready: boolean, view: WorkspaceView, tab:
       incoming.current = null;
     } else if (previous.current !== hash) {
       window.history.pushState(null, "", hash);
-      setReceiptDemo(false);
+      setTour(null);
     }
     if (previous.current !== hash || window.location.hash === hash) {
       window.scrollTo({ top: 0, behavior: "instant" });
     }
     previous.current = hash;
   }, [ready, page, setView, setTab]);
+  const currentTour = page === "reconcile" && tour === "receipt" ? tour
+    : page === "intelligence" && tour !== "receipt" ? tour : null;
+  const tourTitle = currentTour && { receipt: "校园报销核验", analysis: "经营变化分析", policy: "报销制度对比" }[currentTour];
   useEffect(() => {
     if (!ready) return;
-    const title = page === "reconcile" && receiptDemo ? "校园报销核验" : workspacePages.find(item => item.id === page)!.title;
+    const title = tourTitle || workspacePages.find(item => item.id === page)!.title;
     document.title = `${title} · 数问 DataPilot`;
     const frame = requestAnimationFrame(() => document.getElementById("workspace-page-title")?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
-  }, [ready, page, receiptDemo]);
-  return { page, receiptDemo: page === "reconcile" && receiptDemo };
+  }, [ready, page, tourTitle]);
+  return { page, tourTitle, receiptDemo: currentTour === "receipt", analysisTour: currentTour === "receipt" ? null : currentTour };
 }

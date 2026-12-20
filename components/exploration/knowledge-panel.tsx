@@ -71,21 +71,24 @@ function SourceStatementCheck({ source }: { source: Snippet }) {
 }
 
 export function KnowledgePanel({
+  practice = false,
   documents,
   onChange,
   onExport,
 }: {
+  practice?: boolean;
   documents: KnowledgeDocument[];
   onChange: (documents: KnowledgeDocument[]) => void;
   onExport: (name: string, text: string) => void;
 }) {
-  const visitorModel = useVisitorModel();
+  const configuredModel = useVisitorModel();
+  const visitorModel = !practice && configuredModel;
   const [editing, setEditing] = useState(false),
     [title, setTitle] = useState(""),
     [version, setVersion] = useState("1.0"),
     [source, setSource] = useState(""),
     [text, setText] = useState("");
-  const [question, setQuestion] = useState(""),
+  const [question, setQuestion] = useState(practice ? "学校已经批完垫付的支出了，钱一般多久能打到卡上？" : ""),
     [documentId, setDocumentId] = useState(""),
     [questionIndex, setQuestionIndex] = useState(0),
     [questionReviews, setQuestionReviews] = useState<Record<number, QuestionReview>>({}),
@@ -237,12 +240,12 @@ export function KnowledgePanel({
           <span className="eyebrow">KNOWLEDGE & SOURCES</span>
           <h2>让指标有据可查</h2>
           <p>
-            导入业务定义，用检索片段辅助问答和分析计划。文档保存在当前浏览器。
+            {practice ? "仅使用本机检索。样例条款用于教学，请以实际制度为准。" : "导入业务定义，用检索片段辅助问答和分析计划。文档保存在当前浏览器。"}
           </p>
         </div>
         <BookOpen size={25} />
       </div>
-      <div className="intelligence-actions">
+      {!practice && <div className="intelligence-actions">
         <button className="button" onClick={() => setEditing((v) => !v)}>
           <Plus size={14} />
           {editing ? "收起编辑" : "添加业务文档"}
@@ -267,7 +270,7 @@ export function KnowledgePanel({
         <span className="diagnostic-note">
           {documents.length}/8 份文档 · 支持 TXT / Markdown
         </span>
-      </div>
+      </div>}
       {editing && (
         <div className="knowledge-editor">
           <input
@@ -363,13 +366,13 @@ export function KnowledgePanel({
                 {d.source}
               </small>
             </div>
-            <button
+            {!practice && <button
               className="icon-button"
               aria-label={"删除文档" + d.title}
               onClick={() => onChange(documents.filter((v) => v.id !== d.id))}
             >
               <Trash2 size={14} />
-            </button>
+            </button>}
           </article>
         ))}
       </div>
@@ -452,7 +455,7 @@ export function KnowledgePanel({
         {question.length > MAX_SEMANTIC_QUESTION && <p className="diagnostic-note">语义检索支持 {MAX_SEMANTIC_QUESTION} 字以内的问题，可拆成几个单独问题。</p>}
         {semantic.progress && <p className="diagnostic-note" role="status"><LoaderCircle className="spin" size={15} />{semantic.progress}</p>}
         {semantic.error && <p className="diagnostic-warning" role="alert">{semantic.error}</p>}
-        <ApiAccessNotice />
+        {!practice && <ApiAccessNotice />}
       </div>
       {refundReview && (
         <section className="knowledge-answer knowledge-refund-review" aria-labelledby="knowledge-refund-title">

@@ -1,0 +1,3984 @@
+{
+  "checkedAt": "2026-12-20T04:13:35.154Z",
+  "model": "bge-small-zh-v1.5",
+  "precision": "int8",
+  "backend": "onnx-cpu",
+  "modelSha256": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+  "fixturesSha256": "9becb0a380a588405b947e397eecb8572632405a97bf1944d07778a70f430d1e",
+  "retrievalSourceSha256": "042b86eea66a3460465995698b4d7b167638c3abebe5eef5a82e6ae83e57b7a3",
+  "initializationMs": 138,
+  "inferenceMs": 968,
+  "original": {
+    "keyword": {
+      "answerable": 19,
+      "top1": 19,
+      "allRelevantIn4": 19,
+      "unsupported": 4,
+      "unsupportedWithCandidates": 0
+    },
+    "baseline": {
+      "answerable": 19,
+      "top1": 16,
+      "allRelevantIn4": 16,
+      "unsupported": 4,
+      "unsupportedWithCandidates": 0
+    },
+    "semantic": {
+      "answerable": 19,
+      "top1": 19,
+      "allRelevantIn4": 19,
+      "unsupported": 4,
+      "unsupportedWithCandidates": 0
+    },
+    "combined": {
+      "answerable": 19,
+      "top1": 19,
+      "allRelevantIn4": 19,
+      "unsupported": 4,
+      "unsupportedWithCandidates": 0
+    }
+  },
+  "paraphrases": {
+    "keyword": {
+      "answerable": 15,
+      "top1": 0,
+      "allRelevantIn4": 0,
+      "unsupported": 8,
+      "unsupportedWithCandidates": 0
+    },
+    "baseline": {
+      "answerable": 15,
+      "top1": 7,
+      "allRelevantIn4": 7,
+      "unsupported": 8,
+      "unsupportedWithCandidates": 0
+    },
+    "semantic": {
+      "answerable": 15,
+      "top1": 13,
+      "allRelevantIn4": 13,
+      "unsupported": 8,
+      "unsupportedWithCandidates": 0
+    },
+    "combined": {
+      "answerable": 15,
+      "top1": 13,
+      "allRelevantIn4": 13,
+      "unsupported": 8,
+      "unsupportedWithCandidates": 0
+    }
+  },
+  "additionalScenarios": {
+    "keyword": {
+      "answerable": 10,
+      "top1": 0,
+      "allRelevantIn4": 0,
+      "unsupported": 8,
+      "unsupportedWithCandidates": 0
+    },
+    "baseline": {
+      "answerable": 10,
+      "top1": 1,
+      "allRelevantIn4": 1,
+      "unsupported": 8,
+      "unsupportedWithCandidates": 2
+    },
+    "semantic": {
+      "answerable": 10,
+      "top1": 6,
+      "allRelevantIn4": 7,
+      "unsupported": 8,
+      "unsupportedWithCandidates": 0
+    },
+    "combined": {
+      "answerable": 10,
+      "top1": 5,
+      "allRelevantIn4": 7,
+      "unsupported": 8,
+      "unsupportedWithCandidates": 0
+    }
+  },
+  "sprintRegression": {
+    "keyword": {
+      "answerable": 8,
+      "top1": 8,
+      "allRelevantIn4": 8,
+      "unsupported": 4,
+      "unsupportedWithCandidates": 0
+    },
+    "baseline": {
+      "answerable": 8,
+      "top1": 7,
+      "allRelevantIn4": 7,
+      "unsupported": 4,
+      "unsupportedWithCandidates": 2
+    },
+    "semantic": {
+      "answerable": 8,
+      "top1": 8,
+      "allRelevantIn4": 8,
+      "unsupported": 4,
+      "unsupportedWithCandidates": 0
+    },
+    "combined": {
+      "answerable": 8,
+      "top1": 8,
+      "allRelevantIn4": 8,
+      "unsupported": 4,
+      "unsupportedWithCandidates": 0
+    }
+  },
+  "campusReview": {
+    "keyword": {
+      "answerable": 24,
+      "top1": 18,
+      "allRelevantIn4": 19,
+      "unsupported": 8,
+      "unsupportedWithCandidates": 2
+    },
+    "baseline": {
+      "answerable": 24,
+      "top1": 23,
+      "allRelevantIn4": 23,
+      "unsupported": 8,
+      "unsupportedWithCandidates": 3
+    },
+    "semantic": {
+      "answerable": 24,
+      "top1": 24,
+      "allRelevantIn4": 24,
+      "unsupported": 8,
+      "unsupportedWithCandidates": 3
+    },
+    "combined": {
+      "answerable": 24,
+      "top1": 23,
+      "allRelevantIn4": 24,
+      "unsupported": 8,
+      "unsupportedWithCandidates": 4
+    }
+  },
+  "cases": [
+    {
+      "id": "order-average",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "retail:p2:1:3fnul",
+          "document": "retail",
+          "section": "客单价（平均订单金额）",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "margin",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "candidates": [
+        {
+          "id": "retail:p2:2:nywy84",
+          "document": "retail",
+          "section": "总体利润率",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "cause",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "retail:p2:3:1k3nc9o",
+          "document": "retail",
+          "section": "周期贡献",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "budget",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "candidates": [
+        {
+          "id": "campus-budget:p2:1:12l8h9p",
+          "document": "campus-budget",
+          "section": "经费申请（预算申报）",
+          "relevant": true
+        },
+        {
+          "id": "campus-budget:p2:3:b670hp",
+          "document": "campus-budget",
+          "section": "报销到账",
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "invoice",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "campus-budget:p2:2:1oejx3j",
+          "document": "campus-budget",
+          "section": "票据要求",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "payment",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "campus-budget:p2:3:b670hp",
+          "document": "campus-budget",
+          "section": "报销到账",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "attendance",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "attendance:p2:1:jvjtq3",
+          "document": "attendance",
+          "section": "到课率（出勤率）",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "makeup",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "attendance:p2:2:vgbqz4",
+          "document": "attendance",
+          "section": "补签到",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "scores",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "attendance:p2:3:zsh5k1",
+          "document": "attendance",
+          "section": "实验成绩",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "decimal",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "fulfilment:p2:1:12lv8mm",
+          "document": "fulfilment",
+          "section": "SLA 与准时送达",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "en-code",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "fulfilment:p2:2:mx3sdf",
+          "document": "fulfilment",
+          "section": "缺货率（stockout rate）",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "parcel",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "fulfilment:p2:3:tpg3ol",
+          "document": "fulfilment",
+          "section": "包裹尺寸",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "compare-versions",
+      "kind": "original",
+      "expected": 2,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "candidates": [
+        {
+          "id": "refund-2026:p2:1:17y0xdo",
+          "document": "refund-2026",
+          "section": "净收入与退款",
+          "relevant": true
+        },
+        {
+          "id": "refund-2025:p2:1:1km82du",
+          "document": "refund-2025",
+          "section": "净收入与退款",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "retain-versions",
+      "kind": "original",
+      "expected": 2,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "candidates": [
+        {
+          "id": "refund-2026:p2:2:3hvmzu",
+          "document": "refund-2026",
+          "section": "保存期限",
+          "relevant": true
+        },
+        {
+          "id": "refund-2025:p2:2:1drhddh",
+          "document": "refund-2025",
+          "section": "保存期限",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "duplicate",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "data-qa:p2:1:wrcstj",
+          "document": "data-qa",
+          "section": "重复行与主键",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "missing",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "data-qa:p2:2:frkvdg",
+          "document": "data-qa",
+          "section": "缺失率阈值",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "cancel-reservation",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "library:p2:1:17u7aso",
+          "document": "library",
+          "section": "预约取消",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "rooms",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "library:p2:2:owjds4",
+          "document": "library",
+          "section": "预约额度",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "closing",
+      "kind": "original",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "library:p2:3:e40upc",
+          "document": "library",
+          "section": "夜间闭馆",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "mars",
+      "kind": "original",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "weather",
+      "kind": "original",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "telescope",
+      "kind": "original",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "calories",
+      "kind": "original",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "average-per-purchase",
+      "kind": "paraphrase",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "retail:p2:1:3fnul",
+          "document": "retail",
+          "section": "客单价（平均订单金额）",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "basket-money",
+      "kind": "paraphrase",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "claim-transfer",
+      "kind": "paraphrase",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "campus-budget:p2:3:b670hp",
+          "document": "campus-budget",
+          "section": "报销到账",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "claim-documents",
+      "kind": "paraphrase",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "campus-budget:p2:2:1oejx3j",
+          "document": "campus-budget",
+          "section": "票据要求",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "event-money",
+      "kind": "paraphrase",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 3
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "candidates": [
+        {
+          "id": "campus-budget:p2:1:12l8h9p",
+          "document": "campus-budget",
+          "section": "经费申请（预算申报）",
+          "relevant": true
+        },
+        {
+          "id": "campus-budget:p2:3:b670hp",
+          "document": "campus-budget",
+          "section": "报销到账",
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "sign-fix",
+      "kind": "paraphrase",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "attendance:p2:2:vgbqz4",
+          "document": "attendance",
+          "section": "补签到",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "excused",
+      "kind": "paraphrase",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "attendance:p2:1:jvjtq3",
+          "document": "attendance",
+          "section": "到课率（出勤率）",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "exercise-grade",
+      "kind": "paraphrase",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "attendance:p2:3:zsh5k1",
+          "document": "attendance",
+          "section": "实验成绩",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "cannot-visit",
+      "kind": "paraphrase",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "room-access",
+      "kind": "paraphrase",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "library:p2:2:owjds4",
+          "document": "library",
+          "section": "预约额度",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "late-entry",
+      "kind": "paraphrase",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "library:p2:3:e40upc",
+          "document": "library",
+          "section": "夜间闭馆",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "time-record",
+      "kind": "paraphrase",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "fulfilment:p2:1:12lv8mm",
+          "document": "fulfilment",
+          "section": "SLA 与准时送达",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "box-edge",
+      "kind": "paraphrase",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "fulfilment:p2:3:tpg3ol",
+          "document": "fulfilment",
+          "section": "包裹尺寸",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "record-key",
+      "kind": "paraphrase",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "data-qa:p2:1:wrcstj",
+          "document": "data-qa",
+          "section": "重复行与主键",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "different-returns",
+      "kind": "paraphrase",
+      "expected": 2,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "candidates": [
+        {
+          "id": "refund-2025:p2:1:1km82du",
+          "document": "refund-2025",
+          "section": "净收入与退款",
+          "relevant": true
+        },
+        {
+          "id": "refund-2026:p2:1:17y0xdo",
+          "document": "refund-2026",
+          "section": "净收入与退款",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "invoice-platform",
+      "kind": "paraphrase",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "packing-color",
+      "kind": "paraphrase",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "wrong-bank",
+      "kind": "paraphrase",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "student-privacy",
+      "kind": "paraphrase",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "lab-luggage",
+      "kind": "paraphrase",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "minimum-refund",
+      "kind": "paraphrase",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "public-transit",
+      "kind": "paraphrase",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "flying",
+      "kind": "paraphrase",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "equipment-duration",
+      "kind": "additional-scenarios",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "candidates": [
+        {
+          "id": "lab:p2:3:h1hsp0",
+          "document": "lab",
+          "section": "延期申请",
+          "relevant": false
+        },
+        {
+          "id": "lab:p2:1:nyk8xt",
+          "document": "lab",
+          "section": "归还时限",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "equipment-extension",
+      "kind": "additional-scenarios",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "lab:p2:3:h1hsp0",
+          "document": "lab",
+          "section": "延期申请",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "equipment-parts",
+      "kind": "additional-scenarios",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "lab:p2:2:m8y9hx",
+          "document": "lab",
+          "section": "返还检查",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "order-stock",
+      "kind": "additional-scenarios",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "warehouse:p2:1:2kwy4h",
+          "document": "warehouse",
+          "section": "安全库存",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "transfer-counting",
+      "kind": "additional-scenarios",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "warehouse:p2:2:47nmal",
+          "document": "warehouse",
+          "section": "门店调拨",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "expired-inventory",
+      "kind": "additional-scenarios",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "placement-acceptance",
+      "kind": "additional-scenarios",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "placement:p2:2:2xlp2z",
+          "document": "placement",
+          "section": "回执确认",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "placement-waitlist",
+      "kind": "additional-scenarios",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "survey-fast",
+      "kind": "additional-scenarios",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "survey-text-review",
+      "kind": "additional-scenarios",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "candidates": [
+        {
+          "id": "survey:p2:3:bvr7hu",
+          "document": "survey",
+          "section": "开放题编码",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "equipment-refund",
+      "kind": "additional-scenarios",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 2
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "equipment-late-fee",
+      "kind": "additional-scenarios",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "transfer-distance",
+      "kind": "additional-scenarios",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "expired-billing",
+      "kind": "additional-scenarios",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "placement-phone",
+      "kind": "additional-scenarios",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "survey-storage",
+      "kind": "additional-scenarios",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "survey-distribution",
+      "kind": "additional-scenarios",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "electric-train",
+      "kind": "additional-scenarios",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "club-register",
+      "kind": "sprint-regression",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "candidates": [
+        {
+          "id": "club:p2:1:1f42ioz",
+          "document": "club",
+          "section": "登记",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "club-deadline",
+      "kind": "sprint-regression",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "club:p2:2:1347giy",
+          "document": "club",
+          "section": "归还",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "club-damage",
+      "kind": "sprint-regression",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "club:p2:3:1f9z6r",
+          "document": "club",
+          "section": "破损",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "expense-hotel",
+      "kind": "sprint-regression",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "expense:p2:1:1omsr9k",
+          "document": "expense",
+          "section": "住宿凭证",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "expense-repeat",
+      "kind": "sprint-regression",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "expense:p2:2:7o0zld",
+          "document": "expense",
+          "section": "交通",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "expense-threshold",
+      "kind": "sprint-regression",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "expense:p2:3:1w0l5nc",
+          "document": "expense",
+          "section": "复核",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "workshop-limit",
+      "kind": "sprint-regression",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "workshop:p2:1:jcxuo7",
+          "document": "workshop",
+          "section": "名额",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "workshop-key",
+      "kind": "sprint-regression",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "workshop:p2:3:xa5nzy",
+          "document": "workshop",
+          "section": "设备",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "club-fee",
+      "kind": "sprint-regression",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "expense-phone",
+      "kind": "sprint-regression",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 2
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "workshop-distance",
+      "kind": "sprint-regression",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 2
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "club-storage",
+      "kind": "sprint-regression",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "campus-venue-0",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "venue:p2:1:1y385a9",
+          "document": "venue",
+          "section": "场地申请",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-venue-1",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "venue:p2:2:15jxd49",
+          "document": "venue",
+          "section": "撤销预约",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-venue-2",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "candidates": [
+        {
+          "id": "venue:p2:3:tjds9x",
+          "document": "venue",
+          "section": "关门检查",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-venue-3",
+      "kind": "campus-review",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 1
+      },
+      "candidates": []
+    },
+    {
+      "id": "campus-print-0",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "print:p2:1:1q7d4p4",
+          "document": "print",
+          "section": "印刷预算",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-print-1",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "print:p2:2:fyy5t9",
+          "document": "print",
+          "section": "交付",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-print-2",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "candidates": [
+        {
+          "id": "print:p2:3:qcikmv",
+          "document": "print",
+          "section": "报销附件",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-print-3",
+      "kind": "campus-review",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "campus-travel-0",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "travel:p2:1:fs24b7",
+          "document": "travel",
+          "section": "交通补助",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-travel-1",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "travel:p2:2:v9numo",
+          "document": "travel",
+          "section": "乘车凭证",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-travel-2",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "travel:p2:3:1cq6158",
+          "document": "travel",
+          "section": "差旅登记",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-travel-3",
+      "kind": "campus-review",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "campus-store-0",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "store:p2:1:13uou8q",
+          "document": "store",
+          "section": "领用记录",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-store-1",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "store:p2:2:7verce",
+          "document": "store",
+          "section": "盘点",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-store-2",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "store:p2:3:1drse9f",
+          "document": "store",
+          "section": "结余",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-store-3",
+      "kind": "campus-review",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "campus-volunteer-0",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "candidates": [
+        {
+          "id": "volunteer:p2:1:x7uvyj",
+          "document": "volunteer",
+          "section": "服务时长",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-volunteer-1",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "volunteer:p2:2:1hun1v8",
+          "document": "volunteer",
+          "section": "异议时间",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-volunteer-2",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": true,
+        "returned": 2
+      },
+      "candidates": [
+        {
+          "id": "volunteer:p2:3:buvlvq",
+          "document": "volunteer",
+          "section": "复审",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-volunteer-3",
+      "kind": "campus-review",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 1
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "volunteer:p2:1:x7uvyj",
+          "document": "volunteer",
+          "section": "服务时长",
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "campus-camera-0",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "camera:p2:1:12q2lcd",
+          "document": "camera",
+          "section": "借用期限",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-camera-1",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "camera:p2:2:1aosx1y",
+          "document": "camera",
+          "section": "归还",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-camera-2",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "camera:p2:3:5kkdjh",
+          "document": "camera",
+          "section": "损坏",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-camera-3",
+      "kind": "campus-review",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "candidates": []
+    },
+    {
+      "id": "campus-records-0",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "records:p2:1:15eophd",
+          "document": "records",
+          "section": "档案保存",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-records-1",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "records:p2:2:ujlv7v",
+          "document": "records",
+          "section": "交接清单",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-records-2",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "records:p2:3:3v18uf",
+          "document": "records",
+          "section": "备份",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-records-3",
+      "kind": "campus-review",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 0
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 1
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "records:p2:2:ujlv7v",
+          "document": "records",
+          "section": "交接清单",
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "campus-grant-0",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "grant:p2:1:tu6n1e",
+          "document": "grant",
+          "section": "项目限额",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-grant-1",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "grant:p2:2:10bw4ij",
+          "document": "grant",
+          "section": "材料补交",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-grant-2",
+      "kind": "campus-review",
+      "expected": 1,
+      "keyword": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "semantic": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "combined": {
+        "top1": true,
+        "allRelevant": true,
+        "returned": 1
+      },
+      "candidates": [
+        {
+          "id": "grant:p2:3:1c3chlm",
+          "document": "grant",
+          "section": "结项附件",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "campus-grant-3",
+      "kind": "campus-review",
+      "expected": 0,
+      "keyword": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 1
+      },
+      "baseline": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 2
+      },
+      "semantic": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 2
+      },
+      "combined": {
+        "top1": false,
+        "allRelevant": false,
+        "returned": 2
+      },
+      "candidates": [
+        {
+          "id": "grant:p2:1:tu6n1e",
+          "document": "grant",
+          "section": "项目限额",
+          "relevant": false
+        },
+        {
+          "id": "grant:p2:3:1c3chlm",
+          "document": "grant",
+          "section": "结项附件",
+          "relevant": false
+        }
+      ]
+    }
+  ],
+  "publicLibrary": {
+    "cases": 10,
+    "parts": 22,
+    "answerable": 20,
+    "unsupported": 2,
+    "foundBefore": 14,
+    "foundAfter": 19,
+    "allBefore": 5,
+    "allAfter": 9,
+    "unsupportedWithCandidates": 0,
+    "sources": [
+      {
+        "title": "河南农业大学图书馆图书出借规则（摘要）",
+        "source": "https://lib.henau.edu.cn/web/Contents/SingleDetail?id=0d4e38be-a259-42ba-afc6-3b38ef551a8d",
+        "version": "2021-11-25"
+      },
+      {
+        "title": "河南农业大学图书馆校友入馆须知（摘要）",
+        "source": "https://lib.henau.edu.cn/web/Contents/detail?id=540fed23-1895-4d07-9933-7952d3b703e2",
+        "version": "2023-09-15"
+      },
+      {
+        "title": "河南农业大学图书馆2026年暑期开馆通知（摘要）",
+        "source": "https://lib.henau.edu.cn/web/Contents/detail?id=e0153bd4-1f2e-42e7-a130-e8d2f5585de6",
+        "version": "2026-07-03"
+      },
+      {
+        "title": "河南农业大学图书馆读者入馆须知（摘要）",
+        "source": "https://lib.henau.edu.cn/web/Contents/SingleDetail?id=e8a35675-d30f-4ff7-ad5f-52bdb5d739d8",
+        "version": "2021-11-25"
+      }
+    ]
+  },
+  "libraryCases": [
+    {
+      "id": "renewal-and-alumni-seat",
+      "parts": [
+        {
+          "query": "中文图书续借期从哪天计算？",
+          "expected": {
+            "doc": "henau-borrow",
+            "section": "续借期限"
+          },
+          "before": true,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-borrow",
+              "section": "续借期限"
+            }
+          ],
+          "semanticCount": 1
+        },
+        {
+          "query": "校友能预约图书馆座位吗？",
+          "expected": {
+            "doc": "henau-alumni",
+            "section": "校友可用服务"
+          },
+          "before": false,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-alumni",
+              "section": "校友可用服务"
+            },
+            {
+              "document": "henau-alumni",
+              "section": "校友团队参观"
+            },
+            {
+              "document": "henau-entry",
+              "section": "阅览席位"
+            }
+          ],
+          "semanticCount": 3
+        }
+      ]
+    },
+    {
+      "id": "online-renewal-and-hours",
+      "parts": [
+        {
+          "query": "网上续借要去哪里操作？",
+          "expected": {
+            "doc": "henau-borrow",
+            "section": "续借操作"
+          },
+          "before": false,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-borrow",
+              "section": "续借操作"
+            }
+          ],
+          "semanticCount": 1
+        },
+        {
+          "query": "2026年暑假图书馆晚上几点关门？",
+          "expected": {
+            "doc": "henau-summer",
+            "section": "2026年暑期开放时间"
+          },
+          "before": true,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-summer",
+              "section": "2026年暑期开放时间"
+            }
+          ],
+          "semanticCount": 1
+        }
+      ]
+    },
+    {
+      "id": "borrow-permission-and-proof",
+      "parts": [
+        {
+          "query": "新生怎么获得图书馆借阅权限？",
+          "expected": {
+            "doc": "henau-borrow",
+            "section": "新生借书权限"
+          },
+          "before": true,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-borrow",
+              "section": "新生借书权限"
+            }
+          ],
+          "semanticCount": 1
+        },
+        {
+          "query": "校友入馆要出示什么证件？",
+          "expected": {
+            "doc": "henau-alumni",
+            "section": "校友入馆凭证"
+          },
+          "before": true,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-alumni",
+              "section": "校友入馆凭证"
+            },
+            {
+              "document": "henau-alumni",
+              "section": "校友可用服务"
+            }
+          ],
+          "semanticCount": 2
+        }
+      ]
+    },
+    {
+      "id": "entry-and-foreign-books",
+      "parts": [
+        {
+          "query": "普通读者入馆要带哪张校园卡？",
+          "expected": {
+            "doc": "henau-entry",
+            "section": "读者入馆与校园卡补办"
+          },
+          "before": true,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-entry",
+              "section": "读者入馆与校园卡补办"
+            },
+            {
+              "document": "henau-alumni",
+              "section": "校友入馆凭证"
+            }
+          ],
+          "semanticCount": 2
+        },
+        {
+          "query": "外文图书还能续借吗？",
+          "expected": {
+            "doc": "henau-borrow",
+            "section": "续借期限"
+          },
+          "before": true,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-borrow",
+              "section": "续借期限"
+            }
+          ],
+          "semanticCount": 1
+        }
+      ]
+    },
+    {
+      "id": "group-and-rooms",
+      "parts": [
+        {
+          "query": "校友团体参观图书馆需要提前预约吗？",
+          "expected": {
+            "doc": "henau-alumni",
+            "section": "校友团队参观"
+          },
+          "before": true,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-alumni",
+              "section": "校友团队参观"
+            }
+          ],
+          "semanticCount": 1
+        },
+        {
+          "query": "2026年暑假文化路校区有哪些自习空间开放？",
+          "expected": {
+            "doc": "henau-summer",
+            "section": "文化路校区暑期自习"
+          },
+          "before": true,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-summer",
+              "section": "文化路校区暑期自习"
+            }
+          ],
+          "semanticCount": 1
+        }
+      ]
+    },
+    {
+      "id": "seats-and-returns",
+      "parts": [
+        {
+          "query": "可以拿书包在阅览室占位吗？",
+          "expected": {
+            "doc": "henau-entry",
+            "section": "阅览席位"
+          },
+          "before": true,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-entry",
+              "section": "阅览席位"
+            }
+          ],
+          "semanticCount": 1
+        },
+        {
+          "query": "暑假到哪个校区的读者服务台还书？",
+          "expected": {
+            "doc": "henau-summer",
+            "section": "暑期借还书服务"
+          },
+          "before": true,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-summer",
+              "section": "暑期借还书服务"
+            }
+          ],
+          "semanticCount": 1
+        }
+      ]
+    },
+    {
+      "id": "food-and-unlisted-phone",
+      "parts": [
+        {
+          "query": "我可以带吃的进馆吗？",
+          "expected": {
+            "doc": "henau-entry",
+            "section": "馆内饮食"
+          },
+          "before": false,
+          "after": false,
+          "candidates": [],
+          "semanticCount": 0
+        },
+        {
+          "query": "图书馆暑期空调维修联系电话后四位是多少？",
+          "expected": null,
+          "before": false,
+          "after": false,
+          "candidates": [],
+          "semanticCount": 0
+        }
+      ]
+    },
+    {
+      "id": "digital-and-unlisted-service",
+      "parts": [
+        {
+          "query": "暑期图书馆电子资源每天开放多久？",
+          "expected": {
+            "doc": "henau-summer",
+            "section": "暑期电子资源"
+          },
+          "before": true,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-summer",
+              "section": "暑期电子资源"
+            }
+          ],
+          "semanticCount": 1
+        },
+        {
+          "query": "暑期打印服务要交多少元？",
+          "expected": null,
+          "before": false,
+          "after": false,
+          "candidates": [],
+          "semanticCount": 0
+        }
+      ]
+    },
+    {
+      "id": "guest-and-alumni-card",
+      "parts": [
+        {
+          "query": "校友同行的亲友要怎么登记入馆？",
+          "expected": {
+            "doc": "henau-alumni",
+            "section": "校友入馆凭证"
+          },
+          "before": true,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-alumni",
+              "section": "校友入馆凭证"
+            },
+            {
+              "document": "henau-alumni",
+              "section": "校友可用服务"
+            },
+            {
+              "document": "henau-alumni",
+              "section": "校友团队参观"
+            }
+          ],
+          "semanticCount": 3
+        },
+        {
+          "query": "校友可以用电子校友卡吗？",
+          "expected": {
+            "doc": "henau-alumni",
+            "section": "校友入馆凭证"
+          },
+          "before": true,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-alumni",
+              "section": "校友入馆凭证"
+            },
+            {
+              "document": "henau-alumni",
+              "section": "校友可用服务"
+            }
+          ],
+          "semanticCount": 1
+        },
+        {
+          "query": "到图书馆学习可以带食品吗？",
+          "expected": {
+            "doc": "henau-entry",
+            "section": "馆内饮食"
+          },
+          "before": false,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-summer",
+              "section": "文化路校区暑期自习"
+            },
+            {
+              "document": "henau-entry",
+              "section": "馆内饮食"
+            }
+          ],
+          "semanticCount": 1
+        }
+      ]
+    },
+    {
+      "id": "card-loss-and-info",
+      "parts": [
+        {
+          "query": "入馆用的一卡通丢了要去哪里补办？",
+          "expected": {
+            "doc": "henau-entry",
+            "section": "读者入馆与校园卡补办"
+          },
+          "before": false,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-entry",
+              "section": "读者入馆与校园卡补办"
+            },
+            {
+              "document": "henau-borrow",
+              "section": "新生借书权限"
+            }
+          ],
+          "semanticCount": 1
+        },
+        {
+          "query": "2026年暑假图书馆晚上几点闭馆？",
+          "expected": {
+            "doc": "henau-summer",
+            "section": "2026年暑期开放时间"
+          },
+          "before": false,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-summer",
+              "section": "2026年暑期开放时间"
+            }
+          ],
+          "semanticCount": 1
+        },
+        {
+          "query": "暑假能全天查电子资源吗？",
+          "expected": {
+            "doc": "henau-summer",
+            "section": "暑期电子资源"
+          },
+          "before": true,
+          "after": true,
+          "candidates": [
+            {
+              "document": "henau-summer",
+              "section": "暑期电子资源"
+            }
+          ],
+          "semanticCount": 1
+        }
+      ]
+    }
+  ],
+  "scope": "Manually labeled synthetic passages and short notes from public library pages. Measures retrieval, not model-generated accuracy. No provider request."
+}

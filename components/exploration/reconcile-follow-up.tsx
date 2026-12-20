@@ -23,7 +23,8 @@ function RowReferences({ label, indexes }: { label: string; indexes: number[] })
   return <p>{label}第 {indexes.slice(0, 8).map(index => index + 1).join("、")} 条{indexes.length > 8 && `等 ${indexes.length.toLocaleString()} 条`}</p>;
 }
 
-export function ReconcileFollowUp({ left, right, plan, prior, photo, sample, disabled, result, restored, onWorkbook, onCompared, onHandoff, onExport }: {
+export function ReconcileFollowUp({ panelRef, left, right, plan, prior, photo, sample, disabled, result, restored, onWorkbook, onCompared, onHandoff, onExport }: {
+  panelRef: React.RefObject<HTMLDetailsElement | null>;
   left: Dataset;
   right: Dataset;
   plan: ReconcilePlan;
@@ -102,7 +103,7 @@ export function ReconcileFollowUp({ left, right, plan, prior, photo, sample, dis
   const summing = plan.mode === "sum";
   const hasScopedExport = result && filtered.length > 0 && (filtered.length !== result.items.length || sortField !== null);
 
-  return <details className="reconcile-review-tools reconcile-follow-up" open={restored || undefined}>
+  return <details ref={panelRef} className="reconcile-review-tools reconcile-follow-up" open={restored || undefined}>
     <summary>核对新版对照表</summary>
     <p>{summing ? "沿用基准表和汇总容差，按编号比对初版与新版合计。缺键记录需单独核对。" : "沿用本次对账的基准表和比较规则。新旧表按匹配键对照，重复键、缺键和手工配对项需单独核对。"}</p>
     <div className="reconcile-actions">

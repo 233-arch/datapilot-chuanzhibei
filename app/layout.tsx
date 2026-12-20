@@ -22,6 +22,7 @@ import "./image-import.css";
 import "./reconciliation.css";
 import "./dashboard.css";
 import "./sql-workbench.css";
+import "./practice.css";
 
 export const metadata: Metadata = {
   title: "数问 DataPilot · 让数据回答问题",

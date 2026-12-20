@@ -54,6 +54,7 @@ type Run = {
   facts: Fact[];
   guide: WorkflowGuide | null;
   guideError: string;
+  timing: { profile: number; comparisons: number[]; guide?: number };
 };
 type PlanningInfo = { mode: "local"; suggested?: boolean } | {
   mode: "model";
@@ -71,6 +72,7 @@ type GroupReview = {
   remember: boolean[];
 };
 export function WorkflowPanel({
+  practice = false,
   dataset,
   profile,
   filters,
@@ -88,14 +90,16 @@ export function WorkflowPanel({
   filters: FilterClause[];
   state: WorkflowState;
   onChange: (s: WorkflowState) => void;
-  onRememberAliases: (additions: FieldAlias[]) => void;
+  practice?: boolean;
+  onRememberAliases?: (additions: FieldAlias[]) => void;
   documents: KnowledgeDocument[];
   metrics: SavedMetric[];
   onInspect: (source: Dataset, title: string) => void;
   onExport: (name: string, text: string) => void;
-  onOpenDiagnostic: (plan: WorkflowPlan) => void;
+  onOpenDiagnostic?: (plan: WorkflowPlan) => void;
 }) {
-  const visitorModel = useVisitorModel();
+  const configuredModel = useVisitorModel();
+  const visitorModel = !practice && configuredModel;
   const semantic = useSemanticSearch();
   const resetSemantic = semantic.reset;
   const [busy, setBusy] = useState(false),
@@ -252,7 +256,7 @@ export function WorkflowPanel({
       }, profile, snippets.map(source => source.id));
       const additions = groups.flatMap(({ phrase, canRemember }, i) =>
         canRemember && remember[i] ? [{ field: selections[i], alias: phrase }] : []);
-      if (additions.length) onRememberAliases(additions);
+      if (additions.length) onRememberAliases?.(additions);
       reset();
       setPlanningInfo(origin);
       onChange({ ...state, plan });
@@ -263,7 +267,12 @@ export function WorkflowPanel({
   function stop() {
     controller.current?.abort();
     setBusy(false);
-    setError("任务已取消，当前计算未形成完整报告。可以重新执行已确认的计划。");
+    if (stage === 3 && run) {
+      setRun({ ...run, guideError: "已取消证据导读。" });
+      setStage(4);
+      return;
+    }
+    setError(stage < 0 ? "已取消计划生成。" : "计算已停止，可重新执行已确认的计划。");
   }
   function active(c: AbortController) {
     return !c.signal.aborted && controller.current === c;
@@ -382,11 +391,14 @@ export function WorkflowPanel({
         snippets.map((s) => s.id),
       );
       const key = workflowScopeKey(dataset.id, profile, filters, plan);
+      const started = performance.now();
       const quality = await backgroundTask<Profile>("profile", scope, c.signal);
       if (!active(c)) return;
+      const timing: Run["timing"] = { profile: performance.now() - started, comparisons: [] };
       const comparisons: WorkflowComparison[] = [];
       for (let i = 0; i < plan.dimensions.length; i++) {
-        setStage(i === 0 ? 1 : 2);
+        setStage(1);
+        const stepStart = performance.now();
         const result = await backgroundTask<PeriodComparison>(
           "comparison",
           {
@@ -397,9 +409,12 @@ export function WorkflowPanel({
           c.signal,
         );
         if (!active(c)) return;
+        timing.comparisons.push(performance.now() - stepStart);
         comparisons.push({ dimension: plan.dimensions[i], result });
       }
+      setStage(2);
       const computed: Run = {
+        timing,
         key,
         quality,
         comparisons,
@@ -417,15 +432,16 @@ export function WorkflowPanel({
         return;
       }
       setStage(3);
+      const guideStart = performance.now();
       try {
         const guide = await guideFor(computed, c);
         if (active(c)) {
-          setRun({ ...computed, guide });
+          setRun({ ...computed, guide, timing: { ...timing, guide: performance.now() - guideStart } });
           setStage(4);
         }
       } catch (e) {
         if (active(c)) {
-          setRun({ ...computed, guideError: (e as Error).message });
+          setRun({ ...computed, timing: { ...timing, guide: performance.now() - guideStart }, guideError: (e as Error).message });
           setStage(4);
         }
       }
@@ -445,11 +461,12 @@ export function WorkflowPanel({
     controller.current = c;
     setBusy(true);
     setStage(3);
+    const guideStart = performance.now();
     try {
       const guide = await guideFor(run, c);
-      if (active(c)) setRun({ ...run, guide, guideError: "" });
+      if (active(c)) setRun({ ...run, timing: { ...run.timing, guide: performance.now() - guideStart }, guide, guideError: "" });
     } catch (e) {
-      if (active(c)) setRun({ ...run, guideError: (e as Error).message });
+      if (active(c)) setRun({ ...run, timing: { ...run.timing, guide: performance.now() - guideStart }, guideError: (e as Error).message });
     } finally {
       if (active(c)) {
         setBusy(false);
@@ -509,6 +526,7 @@ export function WorkflowPanel({
     /* Draft dates and dimensions are validated on confirmation. */
   }
   const outcome = validRun && workflowOutcome(validRun.comparisons);
+  const elapsed = (ms: number) => ms < 1 ? "< 1 ms" : Math.round(ms).toLocaleString() + " ms";
   const guideSkipped = run && (!visitorModel || !workflowOutcome(run.comparisons)?.comparable);
   return (
     <section className="diagnostic-panel workflow-panel">
@@ -614,7 +632,7 @@ export function WorkflowPanel({
                 {selected !== suggestedField.name && <button type="button" className="button secondary" onClick={() => selectGroup(i, suggestedField.name)}>选用「{suggestedField.name}」</button>}
               </div>}
               {selectedDescription && <p className="group-review-definition">{selectedDescription}</p>}
-              {group.canRemember && selected && <label className="group-review-remember">
+              {onRememberAliases && group.canRemember && selected && <label className="group-review-remember">
                 <input type="checkbox" checked={groupReview.remember[i]} onChange={event => {
                   const checked = event.currentTarget.checked;
                   setGroupReview(current => current && { ...current, remember: current.remember.map((value, ix) => ix === i ? checked : value) });
@@ -783,7 +801,7 @@ export function WorkflowPanel({
               <Play size={14} />
               确认口径并逐步执行
             </button>
-            <button
+            {onOpenDiagnostic && <button
               className="button subtle"
               disabled={busy}
               onClick={() => {
@@ -795,13 +813,14 @@ export function WorkflowPanel({
               }}
             >
               在业务诊断中调整
-            </button>
+            </button>}
           </div>
         </div>
       )}
-      {(busy || stage >= 0) && (
+      {busy && stage < 0 && <p role="status" className="diagnostic-note">正在解析问题并校验可用字段…</p>}
+      {stage >= 0 && (
         <ol className="workflow-steps" aria-live="polite">
-          {["核对数据范围", "比较两个周期", "拆解各维度贡献", "AI证据导读"].map(
+          {["核对数据范围", "分组比较两期", "整理变化证据", "AI证据导读"].map(
             (label, i) => (
               <li
                 key={label}
@@ -823,8 +842,8 @@ export function WorkflowPanel({
                 <div>
                   <strong>{label}</strong>
                   <small>
-                    {i === 3 && guideSkipped
-                      ? visitorModel ? "有效记录不足，已跳过" : "未接 API · 本机结果可查看"
+                    {stage === i && !busy ? "已停止" : i === 3 && guideSkipped
+                      ? practice ? "样例仅本机计算" : visitorModel ? "有效记录不足，已跳过" : "未接 API · 本机结果可查看"
                       : i === 3 && run?.guideError
                       ? "未完成，可重试"
                       : stage > i
@@ -841,6 +860,23 @@ export function WorkflowPanel({
       )}
       {validRun && (
         <div className="workflow-results">
+          <details className="dp-trace">
+            <summary>执行记录 · {validRun.comparisons.length} 个维度 · {validRun.facts.length} 条计算依据</summary>
+            <p>各步骤为本机实测耗时，模型请求包含网络等待。分组差额用于解释变化，不能单独证明因果。</p>
+            <ol>
+              <li><div><strong>核对范围 · 本机计算</strong>
+                <p>{scope.rows.length.toLocaleString()} 条记录，{filters.length} 项筛选。缺失 {validRun.quality.missing} 个单元格，重复 {validRun.quality.duplicates} 行。</p></div>
+                <span>{elapsed(validRun.timing.profile)}</span></li>
+              {validRun.comparisons.map(({ dimension, result }, i) => <li key={dimension}>
+                <div><strong>{dimension} · {result.groups.length} 组</strong>
+                  <p>{plan?.metric}合计，基期 {formatNumber(result.previous)}（{result.previousRows} 条），本期 {formatNumber(result.current)}（{result.currentRows} 条）。</p></div>
+                <span>{elapsed(validRun.timing.comparisons[i])}</span></li>)}
+              <li><div><strong>AI 证据导读</strong><p>{stage === 3 ? busy ? "正在请求模型…" : "已取消请求，保留本机结果。" :
+                validRun.guide ? "已校验模型返回的证据编号。" : validRun.guideError ? "导读失败，本机计算仍然有效。" :
+                !outcome?.comparable ? "有效记录不足，跳过导读。" : "本次仅使用本机计算，未请求导读。"}</p></div>
+                {stage !== 3 && validRun.timing.guide !== undefined && <span>{elapsed(validRun.timing.guide)}</span>}</li>
+            </ol>
+          </details>
           {outcome && <section className="workflow-outcome" aria-labelledby="workflow-outcome-title">
             <header>
               <div>

@@ -152,11 +152,12 @@ def generate(target):
     reference = Path(__file__).resolve().parents[1] / "docs" / "校园对账试用"
     for folder, name in ((participant, "参与者说明.md"), (host, "主持人说明.md")):
         (folder / name).write_bytes((reference / name).read_bytes())
+    (host / "试用计时器.html").write_bytes((reference / "试用计时器.html").read_bytes())
     (host / "评分工具.py").write_bytes(Path(__file__).read_bytes())
     write_zip(participant, target / "校园对账_参与者材料.zip",
               ["参与者说明.md", "结果填写模板.csv", *(f"{form}/{name}" for form in "AB" for name in FILENAMES)])
     write_zip(host, target / "校园对账_主持人材料.zip",
-              ["主持人说明.md", "试用计时记录模板.csv", "四组轮换安排.csv", "评分工具.py", "A_答案.json", "B_答案.json"])
+              ["主持人说明.md", "试用计时器.html", "试用计时记录模板.csv", "四组轮换安排.csv", "评分工具.py", "A_答案.json", "B_答案.json"])
 
 
 def position_numbers(value):

@@ -12,6 +12,11 @@ for (const page of n.workspacePages) {
   const state = n.stateFromPage(page.id);
   assert.equal(n.pageFromState(state.view, state.tab || "charts"), page.id);
 }
+for (const [tour, hash] of Object.entries(n.tourPaths)) {
+  assert.equal(n.tourFromHash(hash), tour);
+  assert.equal(n.parseWorkspacePage(hash), tour === "receipt" ? "reconcile" : "intelligence");
+  assert.equal(n.parseWorkspacePage(hash + "?case=other"), null);
+}
 assert.ok(n.workspacePages.some(page => page.id === "reconcile"));
 assert.equal(n.parseWorkspacePage(n.RECEIPT_DEMO_HASH), "reconcile");
 console.log("PASS every deep link, including reconciliation, round-trips through shared workspace state");

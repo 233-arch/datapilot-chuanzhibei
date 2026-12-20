@@ -43,7 +43,9 @@ function answerShape(question: string): AnswerShape | undefined {
   if (/(?:几|多少)(?:厘米|毫米|公里|米)(?![饭粉线])|哪(?:一)?条边.{0,8}(?:长|尺寸|大小)/u.test(text)) return "length";
   // A stated measurement or distance threshold also needs a literal measurement in the evidence.
   if (/(?:距离|长度|尺寸|直径|半径|超出|超过|以内|以外|以上|以下)/u.test(text) && valuePatterns.length.test(text)) return "length";
-  if (/(?:罚|赔偿|交|收费|费用|收取|超过|少于|至少|最多).{0,4}多少(?:钱|块|元)/u.test(text)) return "money";
+  // A per-order average asks for a definition, not a literal price in a handbook.
+  if (/(?:每笔|每单|平均每).{0,12}(?:交易|订单|购买|消费).{0,12}(?:多少钱|均价|平均)/u.test(text)) return "formula";
+  if (/多少(?:钱|块钱|元)|(?:费用|收费|赔偿|押金|罚款|补助|金额).{0,4}多少块/u.test(text)) return "money";
   if (/(?:几|多少)\s*(?:次|人次)/u.test(text)) return "count";
   if (/怎么算|怎么量化|怎么计算|如何计算|计算方式|计算方法/u.test(text)) return "formula";
   if (/几点|几时|什么时间.{0,8}(?:开门|关门|闭馆|开馆|截止)|什么时候.{0,8}之前/u.test(text)) return "clock";
@@ -63,6 +65,13 @@ const valuePatterns: Record<AnswerShape, RegExp> = {
   role: /(?:由|交给)[^。！？\n，；]{2,14}?(?:负责|确认|审批|批准|复核|提交|分配|预约|核对|记录|登记|保管)/u,
 };
 
+// Explicit document/platform constraints apply to both literal and vector searches.
+function matchesSubject(question: string, passage: Snippet) {
+  const required = question.normalize("NFKC").match(/微信小程序|支付宝|微信公众号|增值税(?:专用|普通)?发票|电子发票|纸质发票|身份证(?:号码)?|统一社会信用代码/gu);
+  if (!required) return true;
+  const text = semanticPassage(passage).normalize("NFKC");
+  return required.every(term => text.includes(term));
+}
 const chargeSubjects = [/押金|保证金/u, /违约金|滞纳金|罚款/u, /手续费|服务费/u];
 
 export function matchesCalculationEvidence(question: string, text: string) {
@@ -79,7 +88,8 @@ function typedEvidence<T extends Snippet>(question: string, passages: T[], shape
 
 export function filterLiteralKnowledgeHits<T extends Snippet>(question: string, hits: T[]): T[] {
   const shape = answerShape(question);
-  return shape === "money" || shape === "phone" || shape === "length" ? typedEvidence(question, hits, shape) : hits;
+  const scoped = hits.filter(hit => matchesSubject(question, hit));
+  return shape === "money" || shape === "phone" || shape === "length" ? typedEvidence(question, scoped, shape) : scoped;
 }
 
 export function rankSemanticPassages(passages: readonly { id: string }[], vectors: number[][], query: number[]): SemanticMatch[] {
@@ -109,6 +119,8 @@ export function semanticFieldCandidate(plain: SemanticMatch[], prompted: Semanti
 
 export function semanticCandidates(ranking: SemanticMatch[], question: string, passages: Snippet[], plainRanking: SemanticMatch[] = []) {
   const shape = answerShape(question);
+  const byId = new Map(passages.filter(p => matchesSubject(question, p)).map(p => [p.id, p]));
+  const lexical = lexicalSupport(question);
   let candidates: SemanticMatch[];
   if (shape) {
     const compatible = new Set(typedEvidence(question, passages, shape).map(passage => passage.id));
@@ -120,20 +132,40 @@ export function semanticCandidates(ranking: SemanticMatch[], question: string, p
     const best = ranking[0]?.similarity ?? 0;
     candidates = ranking.filter(({ similarity }) => similarity >= 0.6 && similarity >= best - 0.08).slice(0, 4);
   }
-  if (candidates.length) return candidates;
+  // Rerank close candidates without promoting a weak, unrelated passage past the gate.
+  candidates = candidates.filter(hit => byId.has(hit.id));
+  if (candidates.length) {
+    const score = (hit: SemanticMatch) => hit.similarity + 0.04 * lexical(byId.get(hit.id)!);
+    return candidates.sort((a,b) => score(b) - score(a));
+  }
 
   // Recover a narrowly ranked candidate when both query encodings independently agree.
   // The result stays a reviewable semantic candidate, requiring user approval before generation.
   const [prompted, promptedNext] = ranking;
   const [plain, plainNext] = plainRanking;
-  if (!prompted || !plain || !promptedNext || !plainNext || prompted.id !== plain.id ||
-      prompted.similarity < 0.55 || plain.similarity < 0.57 ||
-      prompted.similarity - promptedNext.similarity < 0.01 ||
-      plain.similarity - plainNext.similarity < 0.01) return [];
-  const passage = passages.find(item => item.id === prompted.id);
+  if (!prompted || !plain || !promptedNext || !plainNext || prompted.id !== plain.id) return [];
+  const passage = byId.get(prompted.id);
   if (!passage || (shape && !typedEvidence(question, [passage], shape).length)) return [];
-  // Specific payment platforms, document types and identifiers must be present in the source.
-  const explicitTerms = question.normalize("NFKC").match(/微信小程序|支付宝|微信公众号|增值税(?:专用|普通)?发票|电子发票|纸质发票|身份证(?:号码)?|统一社会信用代码/gu) ?? [];
-  const source = semanticPassage(passage).normalize("NFKC");
-  return explicitTerms.every(term => source.includes(term)) ? [prompted] : [];
+  const margin = Math.min(prompted.similarity - promptedNext.similarity, plain.similarity - plainNext.similarity);
+  const strong = prompted.similarity >= 0.55 && plain.similarity >= 0.57 && margin >= 0.01;
+  // Only relax the threshold if there is independently verifiable matching evidence.
+  const unit = question.match(/(?:几|多少)(?:个)?(工作日|自然日|小时|分钟|秒|个月|年)/u)?.[1];
+  const unitMatch = shape === "duration" && unit && new RegExp(numeral + "\\s*(?:个)?\\s*" + unit, "u").test(passage.text);
+  const support = (shape === "role" && margin >= 0.04) || unitMatch || (shape === "formula" && lexical(passage) > 0);
+  const backed = support && margin >= 0.02 && prompted.similarity >= 0.52 && plain.similarity >= 0.54;
+  return strong || backed ? [prompted] : [];
+}
+
+// Exact adjacent terms preserve short identifiers and title cues that embeddings can blur.
+function lexicalSupport(question: string) {
+  const tokens = (s: string) => new Set(Array.from(s.normalize("NFKC").toLowerCase()
+    .matchAll(/(?=([一-鿿a-z0-9]{2}))/gu), match => match[1]));
+  const terms = tokens(question);
+  return (passage: Snippet) => {
+    if (!terms.size) return 0;
+    const source = tokens(semanticPassage(passage));
+    let count = 0;
+    for (const term of terms) if (source.has(term)) count++;
+    return count / terms.size;
+  };
 }

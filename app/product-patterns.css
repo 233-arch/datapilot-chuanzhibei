@@ -30,12 +30,6 @@
 .launch-field-picker > div:last-child button:hover { border-color: #6d9db4; background: #e7f1f8; }
 
 /* The home is an entry to work, not a wall of feature cards. */
-.home-receipt-demo { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 0 0 24px; padding: 14px 16px; border: 1px solid #d6e4dd; border-radius: 10px; background: #fff; color: var(--accent-ink); text-decoration: none; }
-.home-receipt-demo:hover { border-color: #86ad9b; background: #f6fbf8; }
-.home-receipt-demo:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
-.home-receipt-demo strong { display: block; font-size: 16px; }
-.home-receipt-description { display: block; margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--muted); }
-.home-receipt-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; background: #edf6f0; }
 .collection-search { display: flex; align-items: center; gap: 9px; margin: 16px 22px 8px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); }
 .collection-search:focus-within { border-color: var(--green); box-shadow: 0 0 0 2px #087f6812; }
 .collection-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: var(--ink); }

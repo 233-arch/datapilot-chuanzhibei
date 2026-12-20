@@ -1,4 +1,5 @@
 "use client";
+import { followUpLabels } from "@/lib/reconcile-follow-up";
 
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type Ref } from "react";
 import { ArchiveRestore, ArrowDownToLine, ChevronLeft, ChevronRight, CircleCheck, LoaderCircle, Plus, ScanLine, Search, Trash2, X } from "lucide-react";
@@ -292,9 +293,12 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
   const activeComparison = compared?.base === report ? compared : null;
   const sampleIssue = review?.sample ? review.report.items.find(item => item.key?.length === 1 && item.key[0] === "002") : undefined;
   const notes = review ? reviewNotes : liveNotes;
+  const revisionPanel = useRef<HTMLDetailsElement>(null);
   const notesByIndex = useMemo(() => new Map(notes.map(note => [note.index, note])), [notes]);
   const selectedIndex = report && selected ? report.items.indexOf(selected) : -1;
   const drafts = noteDrafts?.report === report ? noteDrafts.entries : undefined;
+  const sampleNote = sampleIssue && review && notesByIndex.get(review.report.items.indexOf(sampleIssue));
+  const sampleRevision = sampleIssue && activeComparison?.result.items.find(item => item.key?.length === 1 && item.key[0] === "002");
   const photo = review ? review.image : demo ? undefined : baselineImage ?? undefined;
   const archive = archiveCheckpoint?.revision === resultRevision ? archiveCheckpoint : null;
   const canUpdateArchive = !!archive && (archive.notes !== notes || archive.revisedTableId !== activeComparison?.result.updated.id || !!photo && !archive.hasPhoto);
@@ -617,7 +621,7 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
     <section className="reconcile-panel" aria-labelledby="receipt-demo-title">
       <div className="reconcile-heading">
         <div><h2 id="receipt-demo-title">校园票据复核</h2><p>合成票据、登记表和制度条款</p></div>
-        <a className="button subtle" href="#/reconcile">退出样例</a>
+        <a className="button subtle" href="#/overview">换个样例</a>
       </div>
       {error ? <><p className="diagnostic-warning" role="alert">{error}</p><button type="button" className="button primary" onClick={() => openReview()}>重新载入样例</button></> :
         <p className="reconcile-status" role="status">正在校验和复算样例…</p>}
@@ -635,7 +639,7 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
         <div className="reconcile-actions">
           {!review && <button className="button subtle" disabled={!!busy} onClick={() => openReview()}>试用票据复核</button>}
           {!receiptDemo && <button className="button subtle" disabled={!!busy} onClick={() => reviewInput.current?.click()}><ArchiveRestore size={16} />打开复核包</button>}
-          {receiptDemo ? <a className="button subtle" href="#/reconcile">退出样例</a> : review ? <button className="button subtle" disabled={!!busy} onClick={() => { resetResultView(); setError(""); setReview(null); setReviewNotes([]); setCompared(null); setSavedArchive(null); }}>退出复核</button> :
+          {receiptDemo ? <a className="button subtle" href="#/overview">换个样例</a> : review ? <button className="button subtle" disabled={!!busy} onClick={() => { resetResultView(); setError(""); setReview(null); setReviewNotes([]); setCompared(null); setSavedArchive(null); }}>退出复核</button> :
             <button className="button subtle" disabled={!!busy} onClick={switchDemo}>{demo ? "返回自己的数据" : "试用合成对账样例"}</button>}
         </div>
       </div>
@@ -644,7 +648,8 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
       }} />
       <ReconcileArchives refresh={archiveRevision} busy={!!busy} onOpen={openArchive} /></>}
       {review && <p className="reconcile-review-status" role="status"><CircleCheck size={18} />文件校验通过，已用包内数据和规则复算。{review.followUp && "已恢复新版对照表和复验证据。"}{!review.sample && `保存于 ${new Date(archive?.entry.savedAt ?? review.createdAt).toLocaleString("zh-CN")}。`}</p>}
-      {sampleIssue && <div className="reconcile-example">
+      {sampleIssue && <section className="dp-case" aria-label="票据 002 核验进度">
+        <div className="reconcile-example">
         <div><h3>核查票据 002 的金额差额</h3>
           <p>用合成票据和登记表练习。打开原始记录，核对原图与 2026 版制度，再填写复核说明。</p></div>
         <button type="button" className="button primary" disabled={!!busy}
@@ -655,7 +660,19 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
             setSelected(sampleIssue);
             if (selected === sampleIssue) evidenceHeading.current?.focus();
           }}>查看票据 002 <ChevronRight size={16} /></button>
-      </div>}
+      </div>
+        <ol>
+          <li><strong>01　原始证据</strong><span>票据 002 · 金额差异</span></li>
+          <li><strong>02　人工复核</strong><span>{sampleNote ? reconcileNoteLabels[sampleNote.status] : "待填写复核说明"}</span></li>
+          <li><strong>03　新版复验</strong><button type="button" className="text-button" onClick={() => {
+            const panel = revisionPanel.current;
+            if (!panel) return;
+            panel.open = true;
+            panel.querySelector("summary")?.focus({ preventScroll: true });
+            panel.scrollIntoView({block: "center"});
+          }}>{sampleRevision ? followUpLabels[sampleRevision.status] + " · 查看结果" : activeComparison ? "查看新版核验结果" : "打开修正表复验"} <ChevronRight size={15}/></button></li>
+        </ol>
+      </section>}
       <div className="reconcile-sources">
         <div><span>基准表{!review && !demo && !baselineFile && " · 当前数据集"}</span><strong>{left.name}</strong><small>{left.rows.length.toLocaleString()} 条记录 · {left.columns.length} 个字段</small>
           {!review && !demo && <div className="reconcile-actions"><button className="button subtle" disabled={!!busy} onClick={() => chooseFile("left")}>选择基准表</button>
@@ -778,7 +795,7 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
       ] as const).map(metric => <button key={metric.id} type="button" aria-pressed={filter === metric.id} onClick={() => showResults(metric.id)}>
         <span>{metric.label}</span><strong>{metric.count.toLocaleString()}</strong>
       </button>)}</div>
-      <ReconcileFollowUp key={`${review?.checksum ?? "live"}:${resultRevision}`} left={left} right={right} plan={plan} prior={report}
+      <ReconcileFollowUp panelRef={revisionPanel} key={`${review?.checksum ?? "live"}:${resultRevision}`} left={left} right={right} plan={plan} prior={report}
         photo={photo} sample={!!review?.sample} disabled={!!busy} result={activeComparison?.result ?? null} restored={!!review?.followUp}
         onWorkbook={(file, accept) => setWorkbook({ file, sourceLabel: "新版对照表", accept })}
         onCompared={result => setCompared(current => ({ base: report, result, include: current?.base === report && current.include }))}

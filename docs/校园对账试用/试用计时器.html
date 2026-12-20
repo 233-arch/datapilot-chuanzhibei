@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>校园对账 · 主持人计时器</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f7f6;color:#153932;font:16px/1.65 system-ui;margin:0}
+main{max-width:780px;padding:18px;margin:3vh auto}section{background:white;border:1px solid #d6e4de;border-radius:16px;margin:16px 0;padding:20px}
+h1,h2,p{margin:0 0 12px}h1{font-size:26px}h2{font-size:18px}p{color:#49635e}
+input,button,select{font:inherit;color:inherit;background:white;padding:8px 12px;border:1px solid #a2bbb3;border-radius:9px;max-width:100%}
+button{cursor:pointer;background:#086852;color:white;border-color:#086852}button:disabled{opacity:.45;cursor:default}
+label{display:grid;gap:4px;flex:1 1 175px;min-width:0}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:12px 0}
+output{display:block;font:600 40px/1.6 system-ui;font-variant-numeric:tabular-nums}li{margin:8px 0}li button{background:white;color:#8a4233;margin-left:10px;padding:3px 8px}
+#msg{color:#994220}strong{color:#086852}#names{overflow-wrap:anywhere}
+</style>
+<main>
+<strong>数问 DataPilot　/　主持人专用</strong>
+<h1>校园对账双轮计时</h1>
+<p>先征得同意，使用匿名代号。每人按顺序完成两轮，领取修订表后再开始复验。页面离线工作，关闭前请导出记录。</p>
+<section>
+<div class="row">
+<label>参与者编号（1–999）<input id="pid" type="number" min="1" max="999" value="1"></label>
+<label>次序<select id="round"><option value="1">第一轮</option><option value="2">第二轮</option></select></label>
+</div>
+<h2 id="task"></h2><p id="names"></p>
+<output id="clock">0.00 秒</output>
+<div class="row"><button id="start">开始初版</button><button id="stop" disabled>完成当前阶段</button><button id="limit" disabled>到时未完成</button></div>
+<div id="status" role="status"></div>
+<div class="row">
+<label>提示次数<input id="help" type="number" min="0" value="0"></label>
+<label>交接成功<select id="handoff"><option value="">请选择</option><option>是</option><option>否</option></select></label>
+<label>满意度（可选）<select id="rating"><option value="">未记录</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+</div>
+<label>卡住的位置或匿名反馈<input id="feedback" maxlength="240" placeholder="不填写个人信息，满意度 1 最低、5 最高"></label>
+<div class="row"><button id="save" disabled>保存本轮</button><button id="reset">重置本轮</button></div>
+<div id="msg" role="alert"></div>
+</section>
+<section><h2>已保存的记录</h2><ol id="list"></ol><button id="download" disabled>导出计时 CSV</button>
+<p>按上方约定命名参与者结果文件，放入“提交”文件夹。初版未完成时也请保存现有结果。缺少导出文件时可改填统一结果模板，并在计时表中修改对应文件名。</p></section></main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const orders=[["Excel","A"],["DataPilot","A"],["Excel","B"],["DataPilot","B"]];
+const headings=["代号","次序","工具","材料","初版秒数","复验秒数","初版完成","复验完成","提示次数","交接成功","结果文件","初版导出文件","复验导出文件","卡住的位置","满意度"];
+let rows=[], phase=0, timer=null, started, times=[], complete=[];
+function task(){
+ const n=Number($("pid").value), r=Number($("round").value);
+ if(!Number.isInteger(n)||n<1||n>999)return null;
+ const id="P"+String(n).padStart(2,"0"),[tool,form]=orders[(n-1)%4],excel=(tool==="Excel")===(r===1);
+ return [id,r,excel?"Excel":"DataPilot",r===1?form:form==="A"?"B":"A",
+   excel?[id+"-Excel.csv","",""]:["",id+"-初版.csv",id+"-复验.csv"]];
+}
+function refresh(){
+ const t=task(),running=timer!==null;
+ $("task").textContent=t?t[0]+"　·　"+t[2]+"　·　材料 "+t[3]:"请填写有效编号";
+ $("names").textContent=t?"结果文件请命名为 "+t[4].filter(Boolean).join(" 和 "):"";
+ $("pid").disabled=$("round").disabled=running||phase>0;
+ $("start").disabled=running||phase===2||!t;
+ $("start").textContent=phase===2?"计时结束":phase===0?"开始初版":"开始复验";
+ $("stop").disabled=$("limit").disabled=!running;
+ $("save").disabled=phase!==2;
+ $("download").disabled=!rows.length;
+ $("status").textContent=times.map((v,i)=>(i?"复验":"初版")+" "+v+" 秒 · "+(complete[i]==="是"?"已完成":"未完成")).join("　");
+}
+function clearRound(){
+ clearInterval(timer);timer=null;phase=0;times=[];complete=[];
+ $("clock").textContent="0.00 秒";$("msg").textContent="";
+ $("help").value="0";$("handoff").value=$("rating").value=$("feedback").value="";
+ refresh();
+}
+function render(){
+ $("list").replaceChildren();
+ rows.forEach((row,i)=>{
+   const li=document.createElement("li"),btn=document.createElement("button");
+   li.textContent=row.slice(0,4).join(" · ")+"　初版 "+row[4]+" 秒，复验 "+(row[5]||"未计时");
+   btn.textContent="移除";btn.onclick=()=>{if(confirm("确认移除这一轮？")){rows.splice(i,1);render()}};
+   li.append(btn);$("list").append(li);
+ });refresh();
+}
+$("pid").oninput=$("round").onchange=refresh;
+$("start").onclick=()=>{
+ const t=task();
+ if(rows.some(r=>r[0]===t[0]&&r[1]===t[1])){$("msg").textContent="该轮已保存，请先移除原记录或切换轮次。";return}
+ $("msg").textContent="";started=performance.now();timer=setInterval(()=>{$("clock").textContent=((performance.now()-started)/1000).toFixed(2)+" 秒"},60);refresh()
+};
+function finish(ok){
+ const duration=((performance.now()-started)/1000).toFixed(2);
+ times.push(duration);complete.push(ok?"是":"否");clearInterval(timer);timer=null;
+ $("clock").textContent=duration+" 秒";phase=ok?phase+1:2;refresh();
+}
+$("stop").onclick=()=>finish(true);$("limit").onclick=()=>finish(false);
+$("reset").onclick=()=>{if(confirm("清空本轮尚未保存的计时和反馈？"))clearRound()};
+$("save").onclick=()=>{
+ const [id,r,tool,form,files]=task();
+ if(!$("handoff").value||!/^\d+$/.test($("help").value)){$("msg").textContent="请核对交接情况和提示次数。";return}
+ const feedback=$("feedback").value.trim().replace(/^[=+@-]/,"'$&");
+ rows.push([id,r,tool,form,times[0],times[1]||"",complete[0],complete[1]||"否",$("help").value,$("handoff").value,...files,feedback,$("rating").value]);
+ if(r===2&&Number($("pid").value)<999)$("pid").value=Number($("pid").value)+1;
+ $("round").value=r===1?"2":"1";clearRound();render()
+};
+$("download").onclick=()=>{
+ const csv=[headings,...rows].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));a.download="试用计时记录.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+};
+window.onbeforeunload=e=>{if(rows.length||timer!==null||phase){e.preventDefault();e.returnValue=true}};
+refresh();
+</script></html>

@@ -1,0 +1,2084 @@
+{
+  "checkedAt": "2026-12-20T04:19:05.280Z",
+  "model": "deepseek-flash",
+  "source": "b10db291540194d80153a728b571d8cf24da1e5732e2fad9b6172cbcb7cead50",
+  "fixture": "be74ce80ac10a03c6450629b75f1b6855737392c3b347f901261f64a14895184",
+  "scope": "32 synthetic regression questions. Fixed first 4, keyword only, simulated approval of all additional semantic candidates. Empty context refused locally. Exact status and gold quote check. Times exclude retrieval. Price scenario uses Dec 19 rates, not invoiced cost.",
+  "summary": [
+    {
+      "strategy": "fixed",
+      "tested": 32,
+      "passed": 12,
+      "errors": 0,
+      "supportedPassed": 4,
+      "unsupportedPassed": 8,
+      "citations": 4,
+      "correctCitations": 4,
+      "requests": 32,
+      "missingUsage": 0,
+      "input": 19248,
+      "output": 1636,
+      "medianMs": 309,
+      "estimatedCnyAtDec19Rates": 0.051584
+    },
+    {
+      "strategy": "keyword",
+      "tested": 32,
+      "passed": 27,
+      "errors": 0,
+      "supportedPassed": 19,
+      "unsupportedPassed": 8,
+      "citations": 19,
+      "correctCitations": 19,
+      "requests": 19,
+      "missingUsage": 0,
+      "input": 9236,
+      "output": 988,
+      "medianMs": 278,
+      "estimatedCnyAtDec19Rates": 0.026376
+    },
+    {
+      "strategy": "reviewed",
+      "tested": 32,
+      "passed": 32,
+      "errors": 0,
+      "supportedPassed": 24,
+      "unsupportedPassed": 8,
+      "citations": 24,
+      "correctCitations": 24,
+      "requests": 24,
+      "missingUsage": 0,
+      "input": 11638,
+      "output": 1248,
+      "medianMs": 302,
+      "estimatedCnyAtDec19Rates": 0.03326
+    }
+  ],
+  "cases": [
+    {
+      "id": "campus-venue-0",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 600,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "venue:p2:1:1y385a9",
+          "quote": "社团使用报告厅须提前五个工作日向场馆中心提交申请。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 382
+    },
+    {
+      "id": "campus-venue-0",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9"
+      ],
+      "requests": 1,
+      "input": 480,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "venue:p2:1:1y385a9",
+          "quote": "社团使用报告厅须提前五个工作日向场馆中心提交申请。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 288
+    },
+    {
+      "id": "campus-venue-0",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9"
+      ],
+      "requests": 1,
+      "input": 480,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "venue:p2:1:1y385a9",
+          "quote": "社团使用报告厅须提前五个工作日向场馆中心提交申请。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 305
+    },
+    {
+      "id": "campus-venue-1",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 606,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "venue:p2:2:15jxd49",
+          "quote": "活动取消时，最迟在开场前 24 小时释放场地。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 406
+    },
+    {
+      "id": "campus-venue-1",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-venue-1",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:2:15jxd49"
+      ],
+      "requests": 1,
+      "input": 488,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "venue:p2:2:15jxd49",
+          "quote": "活动取消时，最迟在开场前 24 小时释放场地。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 280
+    },
+    {
+      "id": "campus-venue-2",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 604,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "venue:p2:3:tjds9x",
+          "quote": "离场时由当日值班员核对门窗和投影设备。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 359
+    },
+    {
+      "id": "campus-venue-2",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "venue:p2:3:tjds9x",
+        "venue:p2:1:1y385a9"
+      ],
+      "requests": 1,
+      "input": 523,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "venue:p2:3:tjds9x",
+          "quote": "离场时由当日值班员核对门窗和投影设备。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 564
+    },
+    {
+      "id": "campus-venue-2",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:3:tjds9x",
+        "venue:p2:1:1y385a9"
+      ],
+      "requests": 1,
+      "input": 523,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "venue:p2:3:tjds9x",
+          "quote": "离场时由当日值班员核对门窗和投影设备。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 293
+    },
+    {
+      "id": "campus-venue-3",
+      "strategy": "fixed",
+      "expected": 0,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 600,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 379
+    },
+    {
+      "id": "campus-venue-3",
+      "strategy": "keyword",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-venue-3",
+      "strategy": "reviewed",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-print-0",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 601,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "print:p2:1:1q7d4p4",
+          "quote": "单次海报印刷费用上限为 300 元。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 300
+    },
+    {
+      "id": "campus-print-0",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 480,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "print:p2:1:1q7d4p4",
+          "quote": "单次海报印刷费用上限为 300 元。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 331
+    },
+    {
+      "id": "campus-print-0",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 480,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "print:p2:1:1q7d4p4",
+          "quote": "单次海报印刷费用上限为 300 元。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 304
+    },
+    {
+      "id": "campus-print-1",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 602,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 415
+    },
+    {
+      "id": "campus-print-1",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "print:p2:2:fyy5t9"
+      ],
+      "requests": 1,
+      "input": 479,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "print:p2:2:fyy5t9",
+          "quote": "校样确认后三个工作日内完成印刷交付。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 270
+    },
+    {
+      "id": "campus-print-1",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "print:p2:2:fyy5t9"
+      ],
+      "requests": 1,
+      "input": 479,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "print:p2:2:fyy5t9",
+          "quote": "校样确认后三个工作日内完成印刷交付。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 294
+    },
+    {
+      "id": "campus-print-2",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 602,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 295
+    },
+    {
+      "id": "campus-print-2",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "print:p2:3:qcikmv",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 520,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "print:p2:3:qcikmv",
+          "quote": "印刷费报销须同时提交印刷清单和成品照片。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 328
+    },
+    {
+      "id": "campus-print-2",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "print:p2:3:qcikmv",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 520,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "print:p2:3:qcikmv",
+          "quote": "印刷费报销须同时提交印刷清单和成品照片。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 287
+    },
+    {
+      "id": "campus-print-3",
+      "strategy": "fixed",
+      "expected": 0,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 600,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 723
+    },
+    {
+      "id": "campus-print-3",
+      "strategy": "keyword",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-print-3",
+      "strategy": "reviewed",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-travel-0",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 601,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 265
+    },
+    {
+      "id": "campus-travel-0",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-travel-0",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "travel:p2:1:fs24b7"
+      ],
+      "requests": 1,
+      "input": 480,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "travel:p2:1:fs24b7",
+          "quote": "市内公交的每人每日补助最高 20 元。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 356
+    },
+    {
+      "id": "campus-travel-1",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 601,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 255
+    },
+    {
+      "id": "campus-travel-1",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-travel-1",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "travel:p2:2:v9numo"
+      ],
+      "requests": 1,
+      "input": 482,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "travel:p2:2:v9numo",
+          "quote": "网约车费用凭发票和对应行程单一起核验。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 344
+    },
+    {
+      "id": "campus-travel-2",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 604,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 337
+    },
+    {
+      "id": "campus-travel-2",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "travel:p2:3:1cq6158"
+      ],
+      "requests": 1,
+      "input": 482,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "travel:p2:3:1cq6158",
+          "quote": "返校后七个自然日内完成差旅登记。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 308
+    },
+    {
+      "id": "campus-travel-2",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "travel:p2:3:1cq6158"
+      ],
+      "requests": 1,
+      "input": 482,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "travel:p2:3:1cq6158",
+          "quote": "返校后七个自然日内完成差旅登记。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 304
+    },
+    {
+      "id": "campus-travel-3",
+      "strategy": "fixed",
+      "expected": 0,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 604,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 278
+    },
+    {
+      "id": "campus-travel-3",
+      "strategy": "keyword",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-travel-3",
+      "strategy": "reviewed",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-store-0",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 601,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 1059
+    },
+    {
+      "id": "campus-store-0",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "store:p2:1:13uou8q"
+      ],
+      "requests": 1,
+      "input": 482,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "store:p2:1:13uou8q",
+          "quote": "领取耗材时登记批次、领用数量及用途。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 244
+    },
+    {
+      "id": "campus-store-0",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "store:p2:1:13uou8q"
+      ],
+      "requests": 1,
+      "input": 482,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "store:p2:1:13uou8q",
+          "quote": "领取耗材时登记批次、领用数量及用途。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 698
+    },
+    {
+      "id": "campus-store-1",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 603,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 449
+    },
+    {
+      "id": "campus-store-1",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "store:p2:2:7verce"
+      ],
+      "requests": 1,
+      "input": 479,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "store:p2:2:7verce",
+          "quote": "每学期由物资管理员负责清点库存。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 266
+    },
+    {
+      "id": "campus-store-1",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "store:p2:2:7verce"
+      ],
+      "requests": 1,
+      "input": 479,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "store:p2:2:7verce",
+          "quote": "每学期由物资管理员负责清点库存。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 320
+    },
+    {
+      "id": "campus-store-2",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 600,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 278
+    },
+    {
+      "id": "campus-store-2",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "store:p2:3:1drse9f"
+      ],
+      "requests": 1,
+      "input": 478,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "store:p2:3:1drse9f",
+          "quote": "结余数量等于入库数量减去领用数量。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 283
+    },
+    {
+      "id": "campus-store-2",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "store:p2:3:1drse9f"
+      ],
+      "requests": 1,
+      "input": 478,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "store:p2:3:1drse9f",
+          "quote": "结余数量等于入库数量减去领用数量。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 318
+    },
+    {
+      "id": "campus-store-3",
+      "strategy": "fixed",
+      "expected": 0,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 601,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 505
+    },
+    {
+      "id": "campus-store-3",
+      "strategy": "keyword",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-store-3",
+      "strategy": "reviewed",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-volunteer-0",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 598,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 309
+    },
+    {
+      "id": "campus-volunteer-0",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "volunteer:p2:1:x7uvyj",
+        "volunteer:p2:3:buvlvq"
+      ],
+      "requests": 1,
+      "input": 476,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "volunteer:p2:1:x7uvyj",
+          "quote": "服务时长按签退时间减去签到时间计算。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 282
+    },
+    {
+      "id": "campus-volunteer-0",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "volunteer:p2:1:x7uvyj",
+        "volunteer:p2:3:buvlvq"
+      ],
+      "requests": 1,
+      "input": 476,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "volunteer:p2:1:x7uvyj",
+          "quote": "服务时长按签退时间减去签到时间计算。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 602
+    },
+    {
+      "id": "campus-volunteer-1",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 606,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 285
+    },
+    {
+      "id": "campus-volunteer-1",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "volunteer:p2:2:1hun1v8"
+      ],
+      "requests": 1,
+      "input": 484,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "volunteer:p2:2:1hun1v8",
+          "quote": "工时公示后 48 小时内可申请复查。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 433
+    },
+    {
+      "id": "campus-volunteer-1",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "volunteer:p2:2:1hun1v8"
+      ],
+      "requests": 1,
+      "input": 484,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "volunteer:p2:2:1hun1v8",
+          "quote": "工时公示后 48 小时内可申请复查。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 290
+    },
+    {
+      "id": "campus-volunteer-2",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 603,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 288
+    },
+    {
+      "id": "campus-volunteer-2",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "volunteer:p2:1:x7uvyj",
+        "volunteer:p2:3:buvlvq"
+      ],
+      "requests": 1,
+      "input": 515,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "volunteer:p2:3:buvlvq",
+          "quote": "志愿时长异议由项目负责人复核。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 305
+    },
+    {
+      "id": "campus-volunteer-2",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "volunteer:p2:1:x7uvyj",
+        "volunteer:p2:3:buvlvq"
+      ],
+      "requests": 1,
+      "input": 515,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "volunteer:p2:3:buvlvq",
+          "quote": "志愿时长异议由项目负责人复核。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 301
+    },
+    {
+      "id": "campus-volunteer-3",
+      "strategy": "fixed",
+      "expected": 0,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 599,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 293
+    },
+    {
+      "id": "campus-volunteer-3",
+      "strategy": "keyword",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-volunteer-3",
+      "strategy": "reviewed",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-camera-0",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 598,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 324
+    },
+    {
+      "id": "campus-camera-0",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-camera-0",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "camera:p2:1:12q2lcd"
+      ],
+      "requests": 1,
+      "input": 473,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "camera:p2:1:12q2lcd",
+          "quote": "相机每次最长外借三天。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 294
+    },
+    {
+      "id": "campus-camera-1",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 603,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 301
+    },
+    {
+      "id": "campus-camera-1",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "camera:p2:2:1aosx1y"
+      ],
+      "requests": 1,
+      "input": 482,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "camera:p2:2:1aosx1y",
+          "quote": "归还相机需同时交回存储卡和两块电池。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 296
+    },
+    {
+      "id": "campus-camera-1",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "camera:p2:2:1aosx1y"
+      ],
+      "requests": 1,
+      "input": 482,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "camera:p2:2:1aosx1y",
+          "quote": "归还相机需同时交回存储卡和两块电池。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 306
+    },
+    {
+      "id": "campus-camera-2",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 602,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 272
+    },
+    {
+      "id": "campus-camera-2",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-camera-2",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "camera:p2:3:5kkdjh"
+      ],
+      "requests": 1,
+      "input": 479,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "camera:p2:3:5kkdjh",
+          "quote": "器材损坏后由实验室主任确认维修方案。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 312
+    },
+    {
+      "id": "campus-camera-3",
+      "strategy": "fixed",
+      "expected": 0,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 600,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 453
+    },
+    {
+      "id": "campus-camera-3",
+      "strategy": "keyword",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-camera-3",
+      "strategy": "reviewed",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-records-0",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 600,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 469
+    },
+    {
+      "id": "campus-records-0",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "records:p2:1:15eophd"
+      ],
+      "requests": 1,
+      "input": 473,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "records:p2:1:15eophd",
+          "quote": "活动原始签到表保留两年。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 278
+    },
+    {
+      "id": "campus-records-0",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "records:p2:1:15eophd"
+      ],
+      "requests": 1,
+      "input": 473,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "records:p2:1:15eophd",
+          "quote": "活动原始签到表保留两年。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 301
+    },
+    {
+      "id": "campus-records-1",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 601,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 326
+    },
+    {
+      "id": "campus-records-1",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "records:p2:2:ujlv7v"
+      ],
+      "requests": 1,
+      "input": 479,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "records:p2:2:ujlv7v",
+          "quote": "社团换届交接清单由新旧两任负责人共同签字。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 388
+    },
+    {
+      "id": "campus-records-1",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "records:p2:2:ujlv7v"
+      ],
+      "requests": 1,
+      "input": 479,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "records:p2:2:ujlv7v",
+          "quote": "社团换届交接清单由新旧两任负责人共同签字。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 384
+    },
+    {
+      "id": "campus-records-2",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 599,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 306
+    },
+    {
+      "id": "campus-records-2",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "records:p2:3:3v18uf"
+      ],
+      "requests": 1,
+      "input": 476,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "records:p2:3:3v18uf",
+          "quote": "每月最后一个工作日将台账备份到学校指定存储空间。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 292
+    },
+    {
+      "id": "campus-records-2",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "records:p2:3:3v18uf"
+      ],
+      "requests": 1,
+      "input": 476,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "records:p2:3:3v18uf",
+          "quote": "每月最后一个工作日将台账备份到学校指定存储空间。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 302
+    },
+    {
+      "id": "campus-records-3",
+      "strategy": "fixed",
+      "expected": 0,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 601,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 301
+    },
+    {
+      "id": "campus-records-3",
+      "strategy": "keyword",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-records-3",
+      "strategy": "reviewed",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-grant-0",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 602,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 299
+    },
+    {
+      "id": "campus-grant-0",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "grant:p2:1:tu6n1e"
+      ],
+      "requests": 1,
+      "input": 482,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "grant:p2:1:tu6n1e",
+          "quote": "每个社团项目年度资助上限为 2000 元。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 307
+    },
+    {
+      "id": "campus-grant-0",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "grant:p2:1:tu6n1e"
+      ],
+      "requests": 1,
+      "input": 482,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "grant:p2:1:tu6n1e",
+          "quote": "每个社团项目年度资助上限为 2000 元。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 390
+    },
+    {
+      "id": "campus-grant-1",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 603,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 323
+    },
+    {
+      "id": "campus-grant-1",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "grant:p2:2:10bw4ij"
+      ],
+      "requests": 1,
+      "input": 483,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "grant:p2:2:10bw4ij",
+          "quote": "收到补交通知后两个工作日内补齐立项材料。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 286
+    },
+    {
+      "id": "campus-grant-1",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "grant:p2:2:10bw4ij"
+      ],
+      "requests": 1,
+      "input": 483,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "grant:p2:2:10bw4ij",
+          "quote": "收到补交通知后两个工作日内补齐立项材料。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 334
+    },
+    {
+      "id": "campus-grant-2",
+      "strategy": "fixed",
+      "expected": 1,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 603,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": false,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 281
+    },
+    {
+      "id": "campus-grant-2",
+      "strategy": "keyword",
+      "expected": 1,
+      "sources": [
+        "grant:p2:3:1c3chlm"
+      ],
+      "requests": 1,
+      "input": 483,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "grant:p2:3:1c3chlm",
+          "quote": "申请结项时须上传项目总结及经费明细。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 614
+    },
+    {
+      "id": "campus-grant-2",
+      "strategy": "reviewed",
+      "expected": 1,
+      "sources": [
+        "grant:p2:3:1c3chlm"
+      ],
+      "requests": 1,
+      "input": 483,
+      "output": 52,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "answered",
+      "mode": "model",
+      "citations": [
+        {
+          "id": "grant:p2:3:1c3chlm",
+          "quote": "申请结项时须上传项目总结及经费明细。"
+        }
+      ],
+      "correctCitations": 1,
+      "ms": 392
+    },
+    {
+      "id": "campus-grant-3",
+      "strategy": "fixed",
+      "expected": 0,
+      "sources": [
+        "venue:p2:1:1y385a9",
+        "venue:p2:2:15jxd49",
+        "venue:p2:3:tjds9x",
+        "print:p2:1:1q7d4p4"
+      ],
+      "requests": 1,
+      "input": 600,
+      "output": 51,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "model",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 287
+    },
+    {
+      "id": "campus-grant-3",
+      "strategy": "keyword",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    },
+    {
+      "id": "campus-grant-3",
+      "strategy": "reviewed",
+      "expected": 0,
+      "sources": [],
+      "requests": 0,
+      "input": 0,
+      "output": 0,
+      "missingUsage": 0,
+      "passed": true,
+      "status": "insufficient",
+      "mode": "local",
+      "citations": [],
+      "correctCitations": 0,
+      "ms": 0
+    }
+  ]
+}

@@ -9,8 +9,8 @@ let cached: { signature: string; vectors: number[][] } | null = null;
 
 function loadModel() {
   if (!model) model = (async () => {
-    const url = new URL("/semantic-runtime/transformers.min.js", self.location.origin).href;
-    const { AutoModel, AutoTokenizer, FeatureExtractionPipeline, env } = await import(/* @vite-ignore */ url) as typeof import("@huggingface/transformers");
+    // A literal public path avoids importing Vite's window-only HMR client in this worker.
+    const { AutoModel, AutoTokenizer, FeatureExtractionPipeline, env } = await import(/* @vite-ignore */ `${self.location.origin}/semantic-runtime/transformers.min.js`) as typeof import("@huggingface/transformers");
     env.allowLocalModels = true;
     env.allowRemoteModels = false;
     // Transformers.js discovers local tokenizer files only for relative paths.
