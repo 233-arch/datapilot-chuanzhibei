@@ -46,3 +46,70 @@
   .dp-case li + li { padding: 8px 0 0; border-left: none; border-top: 1px solid #d5e3df; }
   .dp-case li { display: flex; justify-content: space-between; flex-wrap: wrap; }
 }
+
+.dp-tour-nav {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+  padding: 4px; margin-bottom: 18px; border-radius: 12px; background: #e8efed;
+  container-type: inline-size;
+}
+.dp-tour-nav > * {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 6px 2px; border-radius: 9px;
+  text-decoration: none; font-size: 15px; color: #415c57; line-height: 1.45;
+  text-align: center; text-wrap: balance;
+}
+.dp-tour-nav [aria-current] { background: var(--white); color: var(--accent-ink); font-weight: 700; box-shadow: 0 1px 4px #132d2321; }
+.dp-tour-nav a:hover { background: #f6fbf9; }
+.dp-tour-nav a:focus-visible, .period-review button:focus-visible { outline: 2px solid #08715f; outline-offset: 1px; }
+@container (max-width: 505px) {
+  .dp-tour-nav > * { flex-direction: column; gap: 4px; font-size: 14px; }
+}
+.period-review {
+  container-type: inline-size; margin: 15px 0 8px; min-width: 0; font-size: 15px;
+  font-variant-numeric: tabular-nums; line-height: 1.6;
+}
+.period-review table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; background: var(--white); border: 1px solid var(--line); border-radius: 10px; }
+.period-review :is(th,td) { text-align: right; padding: 10px 12px; overflow-wrap: anywhere; font-size: inherit; }
+.period-review tbody :is(th,td) { border-top: 1px solid var(--line); }
+.period-review th:first-child { text-align: left; }
+.period-review thead th { padding-block: 2px; color: #445e5a; font-weight: 500; }
+.period-review button { cursor: pointer; border: none; padding: 7px 0; min-height: 40px; background: none; color: #096451; text-decoration: underline; text-underline-offset: 4px; font: inherit; }
+.period-review thead button { min-width: 46px; text-align: right; }
+.period-review button:hover { color: #003b32; text-decoration-thickness: 2px; }
+.period-review td.rise { color: #076453; font-weight: 650; }
+.period-review td.fall { color: #a44426; font-weight: 650; }
+.period-review p { margin: 10px 0 0; color: #284f47; line-height: 1.75; }
+.period-exceptions { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.period-exceptions button { color: #8c3a1d; }
+.period-growth { font-size: .79em; font-weight: 600; }
+@container (max-width: 460px) {
+  .period-review table { font-size: 14px; }
+  .period-review :is(th,td) { padding-inline: 3px; }
+  .period-review th:first-child { width: 22%; padding-left: 6px; text-wrap: balance; }
+}
+
+.period-alignment {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  margin-top: 12px; gap: 6px 16px; padding: 12px 14px;
+  background: #fff9ed; border-left: 3px solid #ca8229; color: #74451a;
+}
+.period-alignment p { margin: 2px 0 0; font-size: 14px; color: #725431; }
+.period-alignment button { font-weight: 650; }
+.period-alignment button:disabled { opacity: .6; cursor: wait; }
+
+.diagnostic-summary .diagnostic-dates time { white-space: nowrap; }
+.diagnostic-summary .diagnostic-kpi footer { min-height: 54px; display: flex; align-items: center; color: #4b6259; }
+.diagnostic-summary .diagnostic-kpi p { color: #50675c; }
+.diagnostic-summary .diagnostic-kpi > span { color: #4a6658; }
+.diagnostic-kpi footer:has(.period-inspect) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.period-inspect, .diagnostic-panel .period-exceptions button {
+  border: none; background: transparent; padding: 4px 0; font: inherit; font-size: 14px;
+  min-height: 32px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+.period-inspect { color: var(--accent-ink); }
+.diagnostic-unavailable {
+  grid-column: span 2; display: block; padding: 18px; border: 1px solid #ecd7af; border-radius: 12px;
+  background: #fffbf3; color: #684116; line-height: 1.7;
+}
+.diagnostic-unavailable p { font-size: 15px; margin: 6px 0 0; }
+@media (max-width: 600px) { .diagnostic-unavailable { grid-column: 1 / -1; } }

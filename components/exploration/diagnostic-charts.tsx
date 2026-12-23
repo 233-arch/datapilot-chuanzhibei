@@ -9,13 +9,34 @@ type Props = { result: PeriodComparison; metric: string; dimension: string; unit
 const signed = (value: number, compact = false) => (value > 0 ? "+" : "") + formatNumber(value, compact);
 const tone = (value: number) => value > 0 ? "positive" : value < 0 ? "negative" : "neutral";
 
-export function DiagnosticSummary({ result, metric, unit = "", current, previous }: Props) {
-  const Icon = result.delta < 0 ? TrendingDown : result.delta > 0 ? TrendingUp : Minus;
+export function DiagnosticSummary({ result, metric, unit = "", current, previous, onInspect }: Props) {
+  const comparable = result.currentRows > 0 && result.previousRows > 0;
+  const Icon = !comparable ? Minus : result.delta < 0 ? TrendingDown : result.delta > 0 ? TrendingUp : Minus;
   return <div className="comparison-kpis diagnostic-summary">
-    <div className="diagnostic-kpi baseline"><span><i /><small>基期合计</small><GitCompareArrows size={17} /></span><strong title={formatNumber(result.previous)}>{formatNumber(result.previous, true)}<em>{unit}</em></strong><p>{previous.start} 至 {previous.end}</p><footer>{result.previousRows.toLocaleString()} 条有效记录</footer></div>
-    <div className="diagnostic-kpi current"><span><i /><small>本期合计</small><Waves size={17} /></span><strong title={formatNumber(result.current)}>{formatNumber(result.current, true)}<em>{unit}</em></strong><p>{current.start} 至 {current.end}</p><footer>{result.currentRows.toLocaleString()} 条有效记录</footer></div>
-    <div className={`diagnostic-kpi change ${tone(result.delta)}`}><span><small>合计变化</small><Icon size={19} /></span><strong title={signed(result.delta)}>{signed(result.delta, true)}<em>{unit}</em></strong><p>本期合计 − 基期合计</p><footer>{metric} · 全部分组差额</footer></div>
-    <div className={`diagnostic-kpi growth ${result.growth === null ? "neutral" : tone(result.delta)}`}><span><small>增长率</small><Icon size={19} /></span><strong>{result.growth === null ? "不适用" : signed(result.growth * 100)}{result.growth !== null && <em>%</em>}</strong><p>{result.growth === null ? "基期为零或负数" : "以基期合计为比较基准"}</p><footer>仅描述变化，不推断原因</footer></div>
+    {(["previous", "current"] as const).map(key => {
+      const before = key === "previous", label = before ? "基期" : "本期";
+      const days = result.coverage[key], period = before ? previous : current;
+      const rows = before ? result.previousRows : result.currentRows;
+      return <div key={key} className={`diagnostic-kpi ${before ? "baseline" : "current"}`}>
+        <span><i /><small>{label}合计</small>{before ? <GitCompareArrows size={17} /> : <Waves size={17} />}</span>
+        <strong title={rows ? formatNumber(result[key]) : undefined}>
+          {rows ? <>{formatNumber(result[key], true)}<em>{unit}</em></> : "无有效记录"}
+        </strong>
+        <p className="diagnostic-dates"><time>{period.start}</time> <time>至 {period.end}</time></p>
+        <footer>有效天数 {days.valid}/{days.calendar}
+          {!!rows && <button type="button" className="period-inspect" onClick={() => onInspect(key)}
+            aria-label={`核对${label}有效记录，${rows} 条`}>{rows.toLocaleString()} 条 ↗</button>}
+        </footer>
+      </div>;
+    })}
+    {comparable && <>
+      <div className={`diagnostic-kpi change ${tone(result.delta)}`}><span><small>合计变化</small><Icon size={19} /></span><strong title={signed(result.delta)}>{signed(result.delta, true)}<em>{unit}</em></strong><p>本期合计 − 基期合计</p><footer>{metric} · 全部分组差额</footer></div>
+      <div className={`diagnostic-kpi growth ${result.growth === null ? "neutral" : tone(result.delta)}`}><span><small>增长率</small><Icon size={19} /></span><strong>{result.growth === null ? "不适用" : signed(result.growth * 100)}{result.growth !== null && <em>%</em>}</strong><p>{result.previous <= 0 ? "基期为零或负数" : result.growth === null ? "增长率超出计算范围" : "以基期合计为比较基准"}</p><footer>仅描述变化，不推断原因</footer></div>
+    </>}
+    {!comparable && <div className="diagnostic-unavailable" role="status">
+      <b>暂不比较增减</b>
+      <p>缺少有效记录不代表合计为零。请检查日期、指标和联动筛选，或调整比较周期。</p>
+    </div>}
   </div>;
 }
 
@@ -56,13 +77,16 @@ export function DiagnosticCharts({ result, metric, dimension, unit = "", current
     {view === "rank" && <div className="diagnostic-rank-key"><span>← 减少</span><span>增加 →</span></div>}
     <div id={`${uid}-panel`} role="tabpanel" aria-labelledby={`${uid}-${view}-tab`} className="diagnostic-pair-list">
       {!slice.length ? <p className="diagnostic-plot-empty">两个周期没有可展示的有效分组，请调整日期或指标。</p> : slice.map((g, index) => {
+        const shown = (period: "previous" | "current") =>
+          g.missingPeriod === period ? "无记录" : formatNumber(g[period]);
         const active = selected === g.name, sourceId = `${uid}-sources-${page}-${index}`;
         return <div className={`diagnostic-pair-card ${active ? "is-selected" : ""}`} key={g.name}>
-          <button className="diagnostic-pair-select" aria-expanded={active} aria-controls={sourceId} aria-label={`${g.name}，基期${formatNumber(g.previous)}，本期${formatNumber(g.current)}，${changeText(g.delta, unit)}，${active ? "收起" : "展开"}来源操作`} onClick={() => setSelected(active ? null : g.name)}>
+          <button className="diagnostic-pair-select" aria-expanded={active} aria-controls={sourceId} aria-label={`${g.name}，基期${shown("previous")}，本期${shown("current")}，${changeText(g.delta, unit)}，${active ? "收起" : "展开"}来源操作`} onClick={() => setSelected(active ? null : g.name)}>
             <span className="diagnostic-pair-title"><strong>{g.name}</strong><span className={`diagnostic-change-badge ${tone(g.delta)}`}>{g.delta > 0 ? <ArrowUpRight size={15} /> : g.delta < 0 ? <ArrowDownRight size={15} /> : <Minus size={15} />}{changeText(g.delta, unit)}</span></span>
-            {view === "compare" ? <span className="diagnostic-pair-series">{(["previous", "current"] as const).map(period => <span className="diagnostic-series-row" key={period}><span className={period}>{period === "previous" ? "基期" : "本期"}</span>{track(g[period], period)}<strong>{formatNumber(g[period])}<small>{unit}</small></strong></span>)}</span> : <span className="diagnostic-rank-series">{track(g.delta, "change")}<span className="diagnostic-rank-zero" style={{left:`${zero}%`}}>0</span></span>}
+            {view === "compare" ? <span className="diagnostic-pair-series">{(["previous", "current"] as const).map(period => <span className="diagnostic-series-row" key={period}><span className={period}>{period === "previous" ? "基期" : "本期"}</span>{track(g[period], period)}<strong>{shown(period)}{g.missingPeriod !== period && <small>{unit}</small>}</strong></span>)}</span> : <span className="diagnostic-rank-series">{track(g.delta, "change")}<span className="diagnostic-rank-zero" style={{left:`${zero}%`}}>0</span></span>}
           </button>
-          {active && <div className="diagnostic-pair-sources" id={sourceId}><span>{view === "rank" ? `基期 ${formatNumber(g.previous)} → 本期 ${formatNumber(g.current)}` : "核对这一分组的原始记录"}</span><div className="diagnostic-source-actions"><button onClick={() => onInspect("previous", g.name)}>基期来源 <ArrowUpRight size={14} /></button><button onClick={() => onInspect("current", g.name)}>本期来源 <ArrowUpRight size={14} /></button></div></div>}
+          {active && <div className="diagnostic-pair-sources" id={sourceId}><span>{view === "rank" ? `基期 ${shown("previous")} → 本期 ${shown("current")}` : "核对这一分组的原始记录"}</span><div className="diagnostic-source-actions">{(["previous", "current"] as const).map(period => g.missingPeriod === period ? null :
+            <button key={period} onClick={() => onInspect(period, g.name)}>{period === "previous" ? "基期来源" : "本期来源"} <ArrowUpRight size={14} /></button>)}</div></div>}
         </div>;
       })}
     </div>

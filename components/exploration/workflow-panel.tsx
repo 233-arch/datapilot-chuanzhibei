@@ -1,3 +1,4 @@
+import type { PeriodSource } from "@/lib/diagnostics";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownToLine,
@@ -13,7 +14,6 @@ import {
   type Profile,
   type FilterClause,
   filterDataset,
-  formatNumber,
 } from "@/lib/data-engine";
 import {
   type PeriodComparison,
@@ -38,11 +38,15 @@ import {
   type WorkflowGuide,
   workflowFacts,
   workflowSource,
+  comparisonValue,
+  periodBreakdown,
+  type AlignmentBaseline,
+  alignmentNote,
   workflowMarkdown,
   workflowOutcome,
 } from "@/lib/workflow-run";
 import { validateGuide, checkLabels } from "@/lib/explainer";
-import { continueWorkflow, localDimensionDraft, localWorkflowPlan, suggestChangeBreakdown, workflowDimensionBindings, workflowDimensionHints, WorkflowIntentError } from "@/lib/workflow-intent";
+import { alignmentWindow, continueWorkflow, localDimensionDraft, localWorkflowPlan, suggestChangeBreakdown, workflowDimensionBindings, workflowDimensionHints, WorkflowIntentError } from "@/lib/workflow-intent";
 import { type FieldAlias } from "@/lib/workspace-kit";
 import { backgroundTask } from "@/lib/background";
 import { useVisitorModel, visitorModelHeaders } from "@/lib/visitor-model";
@@ -94,7 +98,7 @@ export function WorkflowPanel({
   onRememberAliases?: (additions: FieldAlias[]) => void;
   documents: KnowledgeDocument[];
   metrics: SavedMetric[];
-  onInspect: (source: Dataset, title: string) => void;
+  onInspect: (source: PeriodSource, title: string, description: string) => void;
   onExport: (name: string, text: string) => void;
   onOpenDiagnostic?: (plan: WorkflowPlan) => void;
 }) {
@@ -111,6 +115,7 @@ export function WorkflowPanel({
   const [modelPlanFailed, setModelPlanFailed] = useState(false);
   const [instruction, setInstruction] = useState("");
   const [followUpFeedback, setFollowUpFeedback] = useState<{ text: string; error?: boolean } | null>(null);
+  const [alignmentSource, setAlignmentSource] = useState<{ key: string; baseline: AlignmentBaseline } | null>(null);
   const planHeading = useRef<HTMLHeadingElement>(null);
   const controller = useRef<AbortController | null>(null);
   const groupReviewPanel = useRef<HTMLElement | null>(null);
@@ -152,6 +157,7 @@ export function WorkflowPanel({
     setBusy(false);
     setStage(-1);
     setRun(null);
+    setAlignmentSource(null);
     setError("");
     setModelPlanFailed(false);
     setGroupReview(null);
@@ -163,7 +169,8 @@ export function WorkflowPanel({
     () => filterDataset(dataset, filters, profile),
     [dataset, filters, profile],
   );
-  function reset() {
+  function reset(keepAlignment = false) {
+    if (!keepAlignment) setAlignmentSource(null);
     controller.current?.abort();
     setBusy(false);
     setStage(-1);
@@ -186,6 +193,13 @@ export function WorkflowPanel({
     try {
       const plan = continueWorkflow(state.plan, text, profile);
       reset();
+      if (alignment && outcome?.comparable &&
+          plan.current.start === alignment.current.start && plan.current.end === alignment.current.end &&
+          plan.previous.start === alignment.previous.start && plan.previous.end === alignment.previous.end) {
+        const { before, now, days } = alignment;
+        setAlignmentSource({ key: workflowScopeKey(dataset.id, profile, filters, plan),
+          baseline: { before, now, days, delta: outcome.total.delta } });
+      }
       setPlanningInfo({ mode: "local" });
       setInstruction("");
       setFollowUpFeedback({ text: `已更新分析口径，保留联动筛选。${state.plan.knowledgeIds.length ? "请按新口径重新核对业务引用。" : ""}确认后再计算。` });
@@ -379,7 +393,7 @@ export function WorkflowPanel({
   }
   async function execute() {
     if (!state.plan) return;
-    reset();
+    reset(true);
     const c = new AbortController();
     controller.current = c;
     setBusy(true);
@@ -476,7 +490,7 @@ export function WorkflowPanel({
   }
   function showSource(
     dimension: string,
-    period: "current" | "previous" | "both",
+    period: Parameters<typeof workflowSource>[5],
     group?: string,
   ) {
     if (state.plan)
@@ -490,7 +504,12 @@ export function WorkflowPanel({
           period,
           group,
         ),
-        `${dimension}${group ? " · " + group : ""} · ${period === "current" ? "本期" : period === "previous" ? "基期" : "两期"}来源`,
+        period === "invalidDate" ? "筛选范围内 · 日期无效"
+          : period === "invalidMetric" ? "两期内 · 指标无效"
+          : `${dimension}${group ? " · " + group : ""} · ${period === "current" ? "本期" : period === "previous" ? "基期" : "两期"}有效记录`,
+        period === "invalidDate" ? `「${state.plan.date}」缺失或无效，无法归入周期。这些记录未参与计算。`
+          : period === "invalidMetric" ? `日期在两期之内，但「${state.plan.metric}」为空或无效。下列记录未参与合计和均值计算。`
+          : `只显示参与「${state.plan.metric}」合计和均值计算的有效记录。搜索仅缩小明细范围，不改变原结果。`,
       );
   }
   function factSource(f: Fact) {
@@ -526,6 +545,9 @@ export function WorkflowPanel({
     /* Draft dates and dimensions are validated on confirmation. */
   }
   const outcome = validRun && workflowOutcome(validRun.comparisons);
+  const breakdown = outcome && periodBreakdown(outcome.total);
+  const baseline = validRun && alignmentSource?.key === validRun.key ? alignmentSource.baseline : undefined;
+  const alignment = validRun && plan && alignmentWindow(plan);
   const elapsed = (ms: number) => ms < 1 ? "< 1 ms" : Math.round(ms).toLocaleString() + " ms";
   const guideSkipped = run && (!visitorModel || !workflowOutcome(run.comparisons)?.comparable);
   return (
@@ -869,7 +891,7 @@ export function WorkflowPanel({
                 <span>{elapsed(validRun.timing.profile)}</span></li>
               {validRun.comparisons.map(({ dimension, result }, i) => <li key={dimension}>
                 <div><strong>{dimension} · {result.groups.length} 组</strong>
-                  <p>{plan?.metric}合计，基期 {formatNumber(result.previous)}（{result.previousRows} 条），本期 {formatNumber(result.current)}（{result.currentRows} 条）。</p></div>
+                  <p>{plan?.metric}合计，基期 {result.previousRows ? comparisonValue(result.previous) : "无有效记录"}（{result.previousRows} 条），本期 {result.currentRows ? comparisonValue(result.current) : "无有效记录"}（{result.currentRows} 条）。</p></div>
                 <span>{elapsed(validRun.timing.comparisons[i])}</span></li>)}
               <li><div><strong>AI 证据导读</strong><p>{stage === 3 ? busy ? "正在请求模型…" : "已取消请求，保留本机结果。" :
                 validRun.guide ? "已校验模型返回的证据编号。" : validRun.guideError ? "导读失败，本机计算仍然有效。" :
@@ -877,25 +899,76 @@ export function WorkflowPanel({
                 {stage !== 3 && validRun.timing.guide !== undefined && <span>{elapsed(validRun.timing.guide)}</span>}</li>
             </ol>
           </details>
-          {outcome && <section className="workflow-outcome" aria-labelledby="workflow-outcome-title">
+          {outcome && breakdown && <section className="workflow-outcome" aria-labelledby="workflow-outcome-title">
             <header>
               <div>
                 <h3 id="workflow-outcome-title">变化摘要</h3>
                 <p>{outcome.comparable
-                  ? `${plan?.metric}合计${outcome.total.delta < 0 ? "减少 " : outcome.total.delta > 0 ? "增加 " : "无变化"}${outcome.total.delta ? formatNumber(Math.abs(outcome.total.delta)) : ""}`
-                  : "至少一个周期缺少有效记录，暂不判断变化"}</p>
+                  ? `${plan?.metric}合计${outcome.total.delta < 0 ? "减少 " : outcome.total.delta > 0 ? "增加 " : "无变化"}${outcome.total.delta ? comparisonValue(Math.abs(outcome.total.delta)) : ""}`
+                  : "至少一个周期缺少有效记录，暂不判断变化"}
+                  {outcome.comparable && outcome.total.growth !== null && Number.isFinite(outcome.total.growth * 100) &&
+                    <span className="period-growth">（{comparisonValue(outcome.total.growth * 100, true)}%）</span>}</p>
               </div>
-              <button type="button" className="button secondary" onClick={() => showSource(validRun.comparisons[0].dimension, "both")}>核对两期记录</button>
+              {(outcome.total.currentRows > 0 || outcome.total.previousRows > 0) && <button type="button" className="button secondary" onClick={() => showSource(validRun.comparisons[0].dimension, "both")}>核对两期记录</button>}
             </header>
-            <p className="diagnostic-note">本期有效 {outcome.total.currentRows.toLocaleString()} 条 · 基期有效 {outcome.total.previousRows.toLocaleString()} 条
-              {outcome.total.missingDates > 0 && ` · 筛选范围内日期无效 ${outcome.total.missingDates} 条`}
-              {outcome.total.excluded > 0 && ` · 两个周期内指标无效 ${outcome.total.excluded} 条`}
-            </p>
+            <div className="period-review">
+              <table aria-label="两期合计、有效条数和每条均值">
+                <thead><tr><th scope="col">口径</th>
+                  {(["previous", "current"] as const).map(period => {
+                    const label = period === "previous" ? "基期" : "本期";
+                    const count = period === "previous" ? outcome.total.previousRows : outcome.total.currentRows;
+                    return <th key={period} scope="col">{count ? <button type="button"
+                      aria-label={`核对${label}有效记录，${count} 条`}
+                      onClick={() => showSource(validRun.comparisons[0].dimension, period)}>
+                      {label} ↗</button> : label}</th>;
+                  })}
+                  <th scope="col">变化</th>
+                </tr></thead>
+                <tbody>{breakdown.rows.map(row => <tr key={row.label}>
+                  <th scope="row">{row.label}</th>
+                  <td>{comparisonValue(row.base)}</td><td>{comparisonValue(row.now)}</td>
+                  <td className={row.delta === null || !row.delta ? "" : row.delta > 0 ? "rise" : "fall"}>
+                    {comparisonValue(row.delta, true)}
+                  </td>
+                </tr>)}
+                  <tr>
+                    <th scope="row" title="至少有一条有效指标的天数 / 周期日历天数">有效天数</th>
+                    {(["previous", "current"] as const).map(period => {
+                      const days = outcome.total.coverage[period];
+                      return <td key={period}>{days.valid}/{days.calendar}</td>;
+                    })}
+                    <td>{comparisonValue(outcome.total.coverage.current.valid - outcome.total.coverage.previous.valid, true)}</td>
+                  </tr>
+                </tbody>
+              </table>
+              {baseline
+                ? <div className="period-alignment" role="status"><div>
+                    <strong>等长周期复算</strong><p>{alignmentNote(baseline, outcome.total)}</p>
+                  </div></div>
+                : <p>{breakdown.observation}</p>}
+              {alignment && <div className="period-alignment">
+                <div>
+                  <strong>基期 {alignment.before} 天，本期 {alignment.now} 天</strong>
+                  <p>保留各自的起始日，截取相同天数。请确认新日期后再计算。</p>
+                </div>
+                <button type="button" disabled={busy} onClick={() => followUp("对齐天数")}>
+                  对齐前 {alignment.days} 天
+                </button>
+              </div>}
+              {(outcome.total.missingDates > 0 || outcome.total.excluded > 0) && <div className="period-exceptions">
+                {outcome.total.missingDates > 0 && <button type="button" onClick={() => showSource(validRun.comparisons[0].dimension, "invalidDate")}>
+                  查看日期无效的 {outcome.total.missingDates} 条记录</button>}
+                {outcome.total.excluded > 0 && <button type="button" onClick={() => showSource(validRun.comparisons[0].dimension, "invalidMetric")}>
+                  查看两期内指标无效的 {outcome.total.excluded} 条记录</button>}
+              </div>}
+            </div>
             {plan && <details className="workflow-calculation">
               <summary>查看计算口径</summary>
               <ul>
                 <li>先应用工作区的 {filters.length} 项联动筛选。</li>
                 <li>按「{plan.date}」划分本期与基期，求和时排除「{plan.metric}」为空或无效的记录。</li>
+                <li>有效天数按有至少一条有效指标的日期去重，分母是周期日历天数。变化列比较有效天数。</li>
+                <li>每条均值 = 周期合计 ÷ 有效条数。变化按未舍入的本期值减基期值计算，— 表示不适用。</li>
                 <li>按 {plan.dimensions.join("、")} 分别计算各组的本期与基期差额，点击分组可核对原始记录。</li>
               </ul>
             </details>}
@@ -904,7 +977,7 @@ export function WorkflowPanel({
                 <li key={`${dimension}-${group.delta < 0 ? "down" : "up"}`}>
                   <button type="button" className="workflow-fact" onClick={() => showSource(dimension, "both", group.name)}>
                     <span>{dimension} · 最大{group.delta < 0 ? "减少" : "增加"}</span>
-                    <strong className={group.delta < 0 ? "decline" : "increase"}>{group.delta > 0 ? "+" : ""}{formatNumber(group.delta)}</strong>
+                    <strong className={group.delta < 0 ? "decline" : "increase"}>{comparisonValue(group.delta, true)}</strong>
                     <span>{group.name} · 查看来源</span>
                   </button>
                 </li>,
@@ -919,28 +992,6 @@ export function WorkflowPanel({
           {validRun.comparisons.map((c) => (
             <article className="workflow-comparison" key={c.dimension}>
               <h3>按{c.dimension}拆解</h3>
-              <div className="comparison-kpis">
-                <div>
-                  <span>基期</span>
-                  <strong>{c.result.previousRows ? formatNumber(c.result.previous) : "无有效记录"}</strong>
-                </div>
-                <div>
-                  <span>本期</span>
-                  <strong>{c.result.currentRows ? formatNumber(c.result.current) : "无有效记录"}</strong>
-                </div>
-                <div>
-                  <span>变化金额</span>
-                  <strong>{outcome?.comparable ? formatNumber(c.result.delta) : "不适用"}</strong>
-                </div>
-                <div>
-                  <span>增长率</span>
-                  <strong>
-                    {!outcome?.comparable || c.result.growth === null
-                      ? "不适用"
-                      : formatNumber(c.result.growth * 100) + "%"}
-                  </strong>
-                </div>
-              </div>
               {outcome?.comparable && <><div className="diagnostic-table">
                 <table>
                   <thead>
@@ -956,10 +1007,10 @@ export function WorkflowPanel({
                     {c.result.groups.slice(0, 8).map((g) => (
                       <tr key={g.name}>
                         <td>{g.name}</td>
-                        <td>{formatNumber(g.previous)}</td>
-                        <td>{formatNumber(g.current)}</td>
+                        <td>{g.missingPeriod === "previous" ? "无记录" : comparisonValue(g.previous)}</td>
+                        <td>{g.missingPeriod === "current" ? "无记录" : comparisonValue(g.current)}</td>
                         <td className={g.delta < 0 ? "decline" : "increase"}>
-                          {formatNumber(g.delta)}
+                          {comparisonValue(g.delta)}
                         </td>
                         <td>
                           <button
@@ -1009,7 +1060,7 @@ export function WorkflowPanel({
                       <strong>
                         {f.value === null
                           ? "不适用"
-                          : formatNumber(f.value) + f.unit}
+                          : comparisonValue(f.value) + f.unit}
                       </strong>
                       <small>{f.detail} · 查看来源</small>
                     </button>
@@ -1057,6 +1108,7 @@ export function WorkflowPanel({
                     snippets,
                     metrics,
                     scope,
+                    baseline,
                   ),
                 )
               }

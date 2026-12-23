@@ -5,6 +5,8 @@ import {
   type FilterClause,
   numeric,
   filterDataset,
+  validateFilters,
+  matchesFilters,
   dateBucket,
   formatNumber,
 } from "./data-engine";
@@ -160,9 +162,10 @@ export type PeriodComparison = {
   growth: number | null;
   currentRows: number;
   previousRows: number;
+  coverage: Record<"previous" | "current", { valid: number; calendar: number }>;
   excluded: number;
   missingDates: number;
-  groups: { name: string; current: number; previous: number; delta: number }[];
+  groups: { name: string; current: number; previous: number; delta: number; missingPeriod?: "previous" | "current" }[];
   facts: Fact[];
   warnings: string[];
 };
@@ -211,6 +214,66 @@ export function periodDefaults(
     },
   };
 }
+// Keep decimal inputs on the same scale until subtraction, including mixed scales
+// and scientific notation. Only finite numbers validated by numeric() enter here.
+type Sum = { units: bigint; scale: number };
+const emptySum = (): Sum => ({ units: BigInt(0), scale: 0 });
+function asDecimal(n: number): Sum {
+  if (Number.isSafeInteger(n)) return { units: BigInt(n), scale: 0 };
+  const [mantissa, exponent] = String(n).split("e");
+  const [whole, fraction = ""] = mantissa.split(".");
+  return { units: BigInt(whole + fraction), scale: fraction.length - Number(exponent ?? 0) };
+}
+function atScale(n: Sum, scale: number) {
+  return scale === n.scale ? n.units : n.units * BigInt(10) ** BigInt(scale - n.scale);
+}
+function add(sum: Sum, term: Sum) {
+  const scale = Math.max(sum.scale, term.scale);
+  sum.units = atScale(sum, scale) + atScale(term, scale);
+  sum.scale = scale;
+}
+function decimalValue(sum: Sum) {
+  const value = Number(String(sum.units) + "e" + -sum.scale);
+  if (!Number.isFinite(value)) throw new Error("数值超出计算范围，请检查原始数据。");
+  return value;
+}
+function difference(now: Sum, before: Sum) {
+  const scale = Math.max(now.scale, before.scale);
+  return decimalValue({ units: atScale(now, scale) - atScale(before, scale), scale });
+}
+function periodOf(day: string, input: ComparisonInput) {
+  if (!validDay(day)) return "invalidDate";
+  if (day >= input.current.start && day <= input.current.end) return "current";
+  if (day >= input.previous.start && day <= input.previous.end) return "previous";
+  return null;
+}
+export type SourcePeriod = "current" | "previous" | "both" | "invalidMetric" | "invalidDate";
+export type PeriodSource = Dataset & { sourceRows: number[] };
+export function comparisonSource(dataset: Dataset, profile: Profile, input: ComparisonInput,
+  period: SourcePeriod, group?: string): PeriodSource {
+  validateFilters(input.filters, profile.fields);
+  const rows: Dataset["rows"] = [];
+  const sourceRows: number[] = [];
+  dataset.rows.forEach((row, index) => {
+    if (!matchesFilters(row, input.filters)) return;
+    if (group !== undefined && String(row[input.dimension] ?? "未填写") !== group) return;
+    const bucket = periodOf(dateBucket(String(row[input.date] ?? ""), "day"), input);
+    if (!bucket) return;
+    if (period === "invalidDate") {
+      if (bucket !== "invalidDate") return;
+    } else {
+      if (bucket === "invalidDate" || (period !== "both" && period !== "invalidMetric" && period !== bucket)) return;
+      if ((numeric(row[input.metric]) === null) !== (period === "invalidMetric")) return;
+    }
+    rows.push(row);
+    sourceRows.push(index + 1);
+  });
+  const worksheet = dataset.worksheet;
+  return { ...dataset, rows, sourceRows, ...(worksheet && {
+    worksheet: { ...worksheet, rowNumbers: sourceRows.map(n => worksheet.rowNumbers[n - 1]) },
+  }) };
+}
+
 export function comparePeriods(
   d: Dataset,
   p: Profile,
@@ -234,80 +297,62 @@ export function comparePeriods(
     input.previous.start <= input.current.end
   )
     throw new Error("两个比较周期不能重叠。");
-  const scope = filterDataset(d, input.filters, p),
-    groups = new Map<
-      string,
-      { name: string; current: number; previous: number; delta: number }
-    >();
-  let current = 0,
-    previous = 0,
-    currentRows = 0,
-    previousRows = 0,
-    excluded = 0,
-    missingDates = 0;
-  const dates = new Set<string>();
+  const scope = filterDataset(d, input.filters, p);
+  const groups = new Map<string, { current: Sum; previous: Sum; has: Set<"previous" | "current"> }>();
+  const sums = { previous: emptySum(), current: emptySum() };
+  let currentRows = 0, previousRows = 0, excluded = 0, missingDates = 0;
+  const days = { previous: new Set<string>(), current: new Set<string>() };
   for (const row of scope.rows) {
     const day = dateBucket(String(row[input.date] ?? ""), "day");
-    if (!validDay(day)) {
-      missingDates++;
-      continue;
-    }
-    dates.add(day);
-    const bucket =
-      day >= input.current.start && day <= input.current.end
-        ? "current"
-        : day >= input.previous.start && day <= input.previous.end
-          ? "previous"
-          : null;
+    const bucket = periodOf(day, input);
+    if (bucket === "invalidDate") { missingDates++; continue; }
     if (!bucket) continue;
     const value = numeric(row[input.metric]);
-    if (value === null) {
-      excluded++;
-      continue;
-    }
-    const name = String(row[input.dimension] ?? "未填写"),
-      g = groups.get(name) || { name, current: 0, previous: 0, delta: 0 };
-    g[bucket] += value;
+    if (value === null) { excluded++; continue; }
+    days[bucket].add(day);
+    const name = String(row[input.dimension] ?? "未填写");
+    const g = groups.get(name) ?? { current: emptySum(), previous: emptySum(), has: new Set<"previous" | "current">() };
+    g.has.add(bucket);
+    const term = asDecimal(value);
+    add(g[bucket], term);
+    add(sums[bucket], term);
     groups.set(name, g);
-    if (bucket === "current") {
-      current += value;
-      currentRows++;
-    } else {
-      previous += value;
-      previousRows++;
-    }
+    if (bucket === "current") currentRows++;
+    else previousRows++;
   }
-  if (!Number.isFinite(current) || !Number.isFinite(previous))
-    throw new Error("数值超出计算范围，请检查原始数据。");
-  const delta = current - previous,
-    growth = previous > 0 ? delta / previous : null;
-  const sorted = [...groups.values()]
-    .map((g) => ({ ...g, delta: g.current - g.previous }))
-    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+  const current = decimalValue(sums.current), previous = decimalValue(sums.previous);
+  const comparable = currentRows > 0 && previousRows > 0;
+  const delta = difference(sums.current, sums.previous);
+  const rate = comparable && previous > 0 ? delta / previous : null;
+  const growth = rate !== null && Number.isFinite(rate * 100) ? rate : null;
+  const sorted = Array.from(groups, ([name, g]): PeriodComparison["groups"][number] => ({
+    ...(!g.has.has("previous") ? { missingPeriod: "previous" } : !g.has.has("current") ? { missingPeriod: "current" } : {}),
+    name, previous: decimalValue(g.previous), current: decimalValue(g.current), delta: difference(g.current, g.previous),
+  })).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
   const warnings: string[] = [];
   if (!currentRows || !previousRows)
     warnings.push("至少一个周期没有有效指标记录，暂不形成变化结论。");
-  if (previous <= 0) warnings.push("基期为零或负数，增长率不适用。");
+  if (comparable && previous <= 0) warnings.push("基期为零或负数，增长率不适用。");
   if (input.filters.some((f) => f.field === input.date))
     warnings.push("全局日期筛选仍然生效，可能截断比较周期。");
   const duration = (range: Period) =>
     (Date.parse(range.end) - Date.parse(range.start)) / 86400000 + 1;
   if (duration(input.current) !== duration(input.previous))
     warnings.push("两个周期天数不同，合计差额可能受覆盖时长影响。");
-  for (const [label, range] of [
-    ["本期", input.current],
-    ["基期", input.previous],
-  ] as const) {
-    const ds = [...dates].filter((s) => s >= range.start && s <= range.end);
-    if (ds.length < duration(range))
-      warnings.push(
-        label +
-          "部分日期没有记录；这可能是未发生业务或数据缺失，请核对完整性。",
-      );
+  const coverage = {
+    previous: { valid: days.previous.size, calendar: duration(input.previous) },
+    current: { valid: days.current.size, calendar: duration(input.current) },
+  };
+  for (const [label, info] of [["基期", coverage.previous], ["本期", coverage.current]] as const) {
+    if (info.valid < info.calendar)
+      warnings.push(`${label} ${info.calendar} 天中有 ${info.calendar - info.valid} 天没有有效指标记录，请核对停业、缺失或筛选情况。`);
   }
+  if (excluded) warnings.push(`两期内有 ${excluded} 条指标为空或无效，未参与计算。`);
+  if (comparable && sorted.some(group => group.missingPeriod))
+    warnings.push("部分分组只有一期有有效记录。缺少记录的一期按 0 计算合计贡献，不能据此断定该组实际业务量为零。");
   if (missingDates)
     warnings.push("日期缺失或无效 " + missingDates + " 条，未进入周期计算。");
-  const facts: Fact[] = [
+  const facts: Fact[] = !comparable ? [] : [
     {
       id: "current",
       title: "本期合计",
@@ -347,7 +392,7 @@ export function comparePeriods(
       value: growth === null ? null : growth * 100,
       unit: "%",
       detail:
-        previous > 0
+        previous > 0 && growth === null ? "增长率超出计算范围。" : previous > 0
           ? "差额 / 基期合计 × 100%；仅描述变化。"
           : "基期为零或负数，不计算增长率。",
     },
@@ -361,9 +406,9 @@ export function comparePeriods(
         group: g.name,
         detail:
           "本期 " +
-          formatNumber(g.current) +
+          (g.missingPeriod === "current" ? "无有效记录" : formatNumber(g.current)) +
           "；基期 " +
-          formatNumber(g.previous) +
+          (g.missingPeriod === "previous" ? "无有效记录" : formatNumber(g.previous)) +
           "。这是分组差额，业务原因仍需核查。",
       })),
   ];
@@ -374,6 +419,7 @@ export function comparePeriods(
     growth,
     currentRows,
     previousRows,
+    coverage,
     excluded,
     missingDates,
     groups: sorted,

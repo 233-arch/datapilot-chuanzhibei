@@ -621,7 +621,7 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
     <section className="reconcile-panel" aria-labelledby="receipt-demo-title">
       <div className="reconcile-heading">
         <div><h2 id="receipt-demo-title">校园票据复核</h2><p>合成票据、登记表和制度条款</p></div>
-        <a className="button subtle" href="#/overview">换个样例</a>
+        <a className="button subtle" href="#/overview">返回首页</a>
       </div>
       {error ? <><p className="diagnostic-warning" role="alert">{error}</p><button type="button" className="button primary" onClick={() => openReview()}>重新载入样例</button></> :
         <p className="reconcile-status" role="status">正在校验和复算样例…</p>}
@@ -639,7 +639,7 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
         <div className="reconcile-actions">
           {!review && <button className="button subtle" disabled={!!busy} onClick={() => openReview()}>试用票据复核</button>}
           {!receiptDemo && <button className="button subtle" disabled={!!busy} onClick={() => reviewInput.current?.click()}><ArchiveRestore size={16} />打开复核包</button>}
-          {receiptDemo ? <a className="button subtle" href="#/overview">换个样例</a> : review ? <button className="button subtle" disabled={!!busy} onClick={() => { resetResultView(); setError(""); setReview(null); setReviewNotes([]); setCompared(null); setSavedArchive(null); }}>退出复核</button> :
+          {receiptDemo ? <a className="button subtle" href="#/overview">返回首页</a> : review ? <button className="button subtle" disabled={!!busy} onClick={() => { resetResultView(); setError(""); setReview(null); setReviewNotes([]); setCompared(null); setSavedArchive(null); }}>退出复核</button> :
             <button className="button subtle" disabled={!!busy} onClick={switchDemo}>{demo ? "返回自己的数据" : "试用合成对账样例"}</button>}
         </div>
       </div>

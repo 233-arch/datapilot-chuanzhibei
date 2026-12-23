@@ -78,6 +78,53 @@ await test("Period totals and all-group contributions reconcile exactly", () => 
   assert.equal(r.groups.find((g) => g.name === "华南").delta, 3910);
   assert.ok(r.warnings.some((w) => w.includes("天数不同")));
 });
+await test("Period totals, groups and growth distinguish equal decimals from genuine tiny changes", () => {
+  const calc = values => {
+    const data = { ...dataset, rows: values.map((销售额, i) => ({
+      ...dataset.rows[0], 日期: i < 2 ? "2026-01-01" : "2026-02-01", 销售额,
+    })) };
+    return d.comparePeriods(data, p, input);
+  };
+  const same = calc(["0.1", "0.2", "0.3"]);
+  assert.deepEqual([same.delta, same.groups[0].delta, same.growth], [0, 0, 0]);
+  assert.equal(calc(["0.1", "0.2", "0.31"]).delta, 0.01);
+  assert.equal(calc(["1e-9", "-2e-9", "0"]).delta, 1e-9);
+  assert.equal(calc(["-0.1", "0.1", "0"]).growth, null);
+  const unsafe = calc(["1e308", "1e308", "1"]);
+  assert.equal(unsafe.excluded, 2);
+  assert.equal(unsafe.growth, null);
+  assert.equal(calc(["1e-310", "0", "1"]).growth, null);
+});
+await test("Calendar coverage counts valid days and evidence keeps original positions after filtering", () => {
+  const row = (日期, 销售额, 地区 = "华东") => ({ ...dataset.rows[0], 日期, 销售额, 地区 });
+  const data = { ...dataset, rows: [
+    row("2026-01-01","1","华南"), row("2026-01-01",0), row("2026-01-02",null),
+    row("2026-01-01","2"), row("2026-02-02","无效"), row("2026-02-03","3"),
+    row("2026-02-30", "88"), row("2026-03-02", null),
+  ], worksheet: { name: "一", headerRow: 1, rowNumbers: [3, 5, 6, 8, 10, 11, 12, 13] } };
+  const scope = { ...input, filters: [{ field: "地区", operator: "eq", value: "华东" }] };
+  const report = d.comparePeriods(data, p, scope);
+  assert.deepEqual(report.coverage, { previous: { valid: 1, calendar: 31 }, current: { valid: 1, calendar: 28 } });
+  const get = period => d.comparisonSource(data, p, scope, period);
+  assert.deepEqual(get("both").sourceRows, [2, 4, 6]);
+  assert.deepEqual(get("previous").worksheet.rowNumbers, [5, 8]);
+  assert.deepEqual(get("invalidMetric").sourceRows, [3, 5]);
+  assert.deepEqual(get("invalidDate").sourceRows, [7]);
+  assert.equal(get("current").rows.length, report.currentRows);
+  assert.equal(get("previous").rows.length, report.previousRows);
+  assert.equal(data.rows.length, 8);
+});
+await test("Missing sides are distinct from recorded zero and preserve additive contributions", () => {
+  const data = e.parseCSV("日期,地区,销售额\n2026-01-01,A,10\n2026-01-01,B,0\n2026-02-01,B,0\n2026-02-01,C,20");
+  const result = d.comparePeriods(data, e.profileDataset(data), input);
+  const group = name => result.groups.find(item => item.name === name);
+  assert.equal(group("A").missingPeriod, "current");
+  assert.equal(group("C").missingPeriod, "previous");
+  assert.equal(group("B").missingPeriod, undefined);
+  assert.equal(result.groups.reduce((n, group) => n + group.delta, 0), result.delta);
+  assert.match(result.warnings.join(" "), /只有一期/);
+  assert.notEqual(e.formatNumber(1e-9), "0");
+});
 await test("Global category scope applies to both periods without changing source", () => {
   const before = JSON.stringify(dataset),
     r = d.comparePeriods(dataset, p, {
@@ -105,6 +152,9 @@ await test("Missing metrics and dates are counted, not fabricated as zero observ
       metric: "金额",
     });
   assert.equal(r.currentRows, 0);
+  assert.equal(r.growth, null);
+  assert.deepEqual(r.facts, []);
+  assert.equal(r.coverage.current.valid, 0);
   assert.equal(r.excluded, 1);
   assert.equal(r.missingDates, 1);
   assert.ok(r.warnings.length);

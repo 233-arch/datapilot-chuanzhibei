@@ -452,6 +452,74 @@ await test("Source drill-through preserves filters and both period boundaries", 
   assert.equal(source.rows[0].销售额, "140");
   assert.equal(dataset.rows.length, 8);
 });
+await test("Equal calendar previews preserve dates, dimensions, and original plan across leap days", () => {
+  const original = { ...plan, previous: { start: "2024-02-28", end: "2024-03-01" },
+    current: { start: "2024-03-05", end: "2024-03-06" }, knowledgeIds: ["margin"] };
+  const aligned = intent.continueWorkflow(original, "对齐天数", profile);
+  const baseline = { before: 31, now: 25, days: 25, delta: -33720 };
+  const current = { previousRows: 175, currentRows: 175, delta: 32093 };
+  assert.match(r.alignmentNote(baseline, current), /-33,720.*[+]32,093.*方向/);
+  assert.doesNotMatch(r.alignmentNote(baseline, { ...current, delta: 0 }), /方向/);
+  assert.match(r.alignmentNote(baseline, { ...current, previousRows: 0 }), /不足/);
+  assert.equal(aligned.previous.end, "2024-02-29");
+  assert.equal(original.previous.end, "2024-03-01");
+  assert.deepEqual(aligned.dimensions, original.dimensions);
+  assert.deepEqual(aligned.knowledgeIds, []);
+  assert.equal(intent.alignmentWindow(aligned), null);
+  assert.throws(() => intent.continueWorkflow(aligned, "对齐天数", profile), /已经等长/);
+  assert.equal(intent.alignmentWindow({previous: original.current, current: original.previous}).current.end, "2024-02-29");
+});
+await test("The retail sample changes direction only after equal-window recalculation", () => {
+  const data = e.makeDemo(), fields = e.profileDataset(data);
+  const original = { ...plan, dimensions: ["地区", "渠道"],
+    previous: { start: "2026-08-01", end: "2026-08-31" },
+    current: { start: "2026-09-01", end: "2026-09-25" } };
+  const compare = input => d.comparePeriods(data, fields, { ...input, dimension: "地区", filters: [] });
+  const first = compare(original);
+  const aligned = intent.continueWorkflow(original, "对齐天数", fields);
+  const next = compare(aligned);
+  assert.deepEqual([first.previousRows, first.currentRows, first.delta], [217, 175, -33720]);
+  assert.deepEqual([next.previousRows, next.currentRows, next.delta], [175, 175, 32093]);
+  const baseline = { ...intent.alignmentWindow(original), delta: first.delta };
+  const report = r.workflowMarkdown(aligned, [], fields, [{ dimension: "地区", result: next }], null, [], [], data, baseline);
+  assert.ok(report.includes(r.alignmentNote(baseline, next)));
+  assert.equal(compare(original).delta, first.delta);
+});
+await test("Period review reconciles included rows, excluded values and invalid dates under filters", () => {
+  const row = (日期, 销售额, 地区 = "华东") => ({ ...dataset.rows[0], 日期, 销售额, 地区 });
+  const sample = { ...dataset, rows: [
+    row("2026-01-01", "10"), row("2026-01-02", "20"), row("2026-02-01", "25"),
+    row("2026-02-02", null), row("2026-01-03", "错误"), row("无日期", "400"),
+    row("2026-03-02", null), row("2026-02-02", "500", "华南"), row("无日期", "20", "华南"),
+  ] };
+  const filters = [{ field: "地区", operator: "eq", value: "华东" }];
+  const dimension = "地区";
+  const result = d.comparePeriods(sample, profile, { ...plan, dimension, filters });
+  const inspect = period => r.workflowSource(sample, profile, filters, plan, dimension, period).rows;
+  assert.deepEqual(inspect("both"), sample.rows.slice(0, 3));
+  assert.equal(inspect("current").length, result.currentRows);
+  assert.equal(inspect("previous").length, result.previousRows);
+  assert.equal(inspect("invalidMetric").length, result.excluded);
+  assert.equal(inspect("invalidDate").length, result.missingDates);
+  assert.deepEqual(inspect("invalidMetric"), sample.rows.slice(3, 5));
+  assert.deepEqual(inspect("invalidDate"), [sample.rows[5]]);
+  const review = r.periodBreakdown(result);
+  assert.deepEqual(review.rows.map(item => item.delta), [-5, -1, 10]);
+  const report = r.workflowMarkdown(plan, filters, profile, [{ dimension, result }], null, [], [], sample);
+  assert.ok(report.includes(review.observation));
+  assert.ok(report.includes("|每条均值|15|25|+10|"));
+});
+await test("Empty periods do not imply zero averages, and small differences stay visible", () => {
+  const result = { current: 0, currentRows: 1, previous: 0, previousRows: 0 };
+  const rows = r.periodBreakdown(result).rows;
+  assert.equal(rows[0].base, null);
+  assert.equal(rows[2].now, 0);
+  assert.equal(rows[2].delta, null);
+  assert.equal(r.comparisonValue(-0, true), "0");
+  assert.equal(r.comparisonValue(null), "—");
+  assert.equal(r.comparisonValue(-0.0001, true), "-1.00e-4");
+  assert.equal(r.periodBreakdown({ ...result, previousRows: 2, previous: -20 }).rows[2].delta, 10);
+});
 await test("Multi-dimension facts use distinct references and each reconciles to the same total", () => {
   const comparisons = plan.dimensions.map((dimension) => ({
     dimension,

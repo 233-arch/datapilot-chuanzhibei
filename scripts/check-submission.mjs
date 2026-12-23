@@ -57,7 +57,9 @@ add(
     model?.status === "passed" &&
     model?.mode === "model" &&
     model?.passed === model?.total &&
-    model.total >= 6
+    model.total === 31 &&
+    model.results?.length === model.total &&
+    model.results.every(item => item.pass && item.mode === "model")
     ? "pass"
     : "blocked",
   "需运行 npm run eval:model 获得当前源码的真实服务固定题集证据；无密钥、演示或失败不记作通过。",
@@ -69,6 +71,7 @@ for (const name of [
   "diagnostics",
   "workbench",
   "knowledge",
+  "knowledge-semantic",
   "knowledge-values",
   "knowledge-revisions",
   "knowledge-grounding",
@@ -85,12 +88,19 @@ add(
   intelligence?.format === "datapilot-intelligence-evaluation" &&
     intelligence?.sourceFingerprint === intelligenceHash.digest("hex") &&
     intelligence?.status === "passed" &&
-    intelligence?.realModelCases === 9 &&
-    intelligence?.passed === intelligence?.total &&
-    intelligence?.total === 10
+    intelligence.total === 15 &&
+    intelligence.passed === intelligence.total &&
+    intelligence.cases?.length === intelligence.total &&
+    new Set(intelligence.cases.map(item => item.label)).size === intelligence.total &&
+    intelligence.cases.every(item => item.passed && (
+      (item.mode === "model" && item.providerRequests >= 1) ||
+      (item.mode === "local" && item.providerRequests === 0)
+    )) &&
+    intelligence.realModelCases === intelligence.cases.filter(item => item.mode === "model").length &&
+    intelligence.realModelCases >= 5
     ? "pass"
     : "blocked",
-  "v0.6多步骤规划和知识问答需匹配当前源码的9项真实模型及1项本机检查；这是已宣称功能的项目验证，不是新增官方必交材料。",
+  "核对当前源码的 15 项综合场景、请求次数与本机处理路径，至少 5 项真实模型调用。此项用于项目内部验收。",
 );
 add(
   "source",
@@ -192,8 +202,8 @@ const checkedDate = new Intl.DateTimeFormat("sv-SE", {
 const report = {
   checkedAt: checkedAt.toISOString(),
   sourceCommit: localHead.stdout?.trim() || null,
-  ruleCheckedOn: "2026-10-28",
-  ruleUrl: "https://www.boxuegu.com/matchTrack/detail/?id=10037",
+  ruleCheckedOn: "2026-12-23",
+  ruleUrl: "https://m.saikr.com/vse/2026AIWEBKF",
   ready: checks.every((c) => c.status === "pass" || c.status === "optional"),
   checks,
   notice:

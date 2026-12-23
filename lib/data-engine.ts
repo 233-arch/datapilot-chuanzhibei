@@ -660,6 +660,7 @@ export function executePlan(
   };
 }
 export function formatNumber(n: number, compact = false): string {
+  if (n !== 0 && Math.abs(n) < 0.005) return n.toExponential(2);
   if (compact && Math.abs(n) >= 10000)
     return `${(n / 10000).toLocaleString("zh-CN", { maximumFractionDigits: 2 })}万`;
   return n.toLocaleString("zh-CN", { maximumFractionDigits: 2 });

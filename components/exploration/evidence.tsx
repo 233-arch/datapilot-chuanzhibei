@@ -53,7 +53,17 @@ export function EvidenceView({
   async function exportRows() {
     if (exporting) return;
     setExporting(true);
-    try { await onExport({ ...dataset, rows: rows.map(({ row }) => row) }); }
+    try {
+      const numbers = selection.sourceRows;
+      if (numbers && !selection.reportTrace) {
+        let label = "原表记录序号";
+        for (let suffix = 2; dataset.columns.includes(label); suffix++) label = "原表记录序号 " + suffix;
+        await onExport({ ...dataset, columns: [label, ...dataset.columns],
+          rows: rows.map(({ row, index }) => ({ ...row, [label]: numbers[index] })) });
+      } else {
+        await onExport({ ...dataset, rows: rows.map(({ row }) => row) });
+      }
+    }
     finally { setExporting(false); }
   }
   return (
@@ -71,6 +81,9 @@ export function EvidenceView({
       <p className="evidence-caption">
         {selection.description || "这里展示当前筛选和图表分组对应的原始记录，包含被排除的缺失指标，方便核对口径。"}
       </p>
+      {selection.sourceRows && !selection.reportTrace && <p className="evidence-caption">
+        序号对应当前数据集筛选前的记录顺序。导出保留序号，仅包含搜索匹配的记录。
+      </p>}
       {selection.reportTrace && <p className="evidence-caption">复算明细按图表的筛选范围导出，包含分组、指标原值、原表记录序号和计算状态。{selection.reportTrace.source.batchSourceColumns && "合并数据还会带上来源文件和位置。"}</p>}
       <div className="evidence-toolbar">
         <div className="search-box">
@@ -94,11 +107,11 @@ export function EvidenceView({
           )}
           <button
             className="button subtle"
-            disabled={exporting || (!!selection.reportTrace && !dataset.rows.length)}
+            disabled={exporting || (selection.reportTrace ? !dataset.rows.length : !rows.length)}
             onClick={() => void exportRows()}
           >
             <Download size={13} />
-            {exporting ? "正在生成…" : selection.reportTrace ? "导出图表复算明细" : "导出明细"}
+            {exporting ? "正在生成…" : selection.reportTrace ? "导出全部图表复算明细" : search ? `导出匹配的 ${rows.length} 条` : "导出明细"}
           </button>
         </div>
       </div>
@@ -129,16 +142,16 @@ export function EvidenceView({
         <table className="data-table">
           <thead>
             <tr>
-              <th>#</th>
+              <th>{selection.sourceRows ? "原表序号" : "#"}</th>
               {dataset.columns.map((c) => (
                 <th key={c}>{c}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {rows.slice((page - 1) * 8, page * 8).map(({ row, index }, visibleIndex) => (
+            {rows.slice((page - 1) * 8, page * 8).map(({ row, index }) => (
               <tr key={index}>
-                <td>{selection.sourceRow ?? selection.sourceRows?.[index] ?? (page - 1) * 8 + visibleIndex + 1}</td>
+                <td>{selection.sourceRow ?? selection.sourceRows?.[index] ?? index + 1}</td>
                 {dataset.columns.map((c) => (
                   <td key={c} className={row[c] === null ? "missing-cell" : ""}>
                     {row[c] === null ? <span>空值</span> : String(row[c])}

@@ -22,6 +22,16 @@ const tours = [
   { href: tourPaths.analysis, icon: BarChart3, title: "经营变化分析", text: "按地区和渠道拆解销售变化" },
   { href: tourPaths.policy, icon: BookOpen, title: "报销制度对比", text: "查原文，对照两版到账时限" },
 ];
+export function TourNavigation({ active }: { active: keyof typeof tourPaths }) {
+  return <nav aria-label="切换体验样例" className="dp-tour-nav">
+    {tours.map(({ href, icon: Icon, title }) => {
+      const content = <><Icon size={17} aria-hidden="true" />{title}</>;
+      return href === tourPaths[active]
+        ? <span key={href} aria-current="page">{content}</span>
+        : <a key={href} href={href}>{content}</a>;
+    })}
+  </nav>;
+}
 export function QuickTours() {
   return <section className="dp-tours" aria-label="快速体验">
     <header><h2>快速体验</h2><span>合成样例 · 无需 API</span></header>

@@ -248,6 +248,22 @@ function priorYearDay(value: string) {
   return dayDate(year - 1, month, Math.min(day, last));
 }
 
+// Inclusive calendar ranges, kept in UTC to avoid timezone and DST shifts.
+export function alignmentWindow(plan: Pick<WorkflowPlan, "current" | "previous">) {
+  const day = 86_400_000;
+  const length = (period: WorkflowPlan["current"]) =>
+    (Date.parse(period.end) - Date.parse(period.start)) / day + 1;
+  const before = length(plan.previous);
+  const now = length(plan.current);
+  const days = Math.min(before, now);
+  if (!Number.isInteger(days) || days < 1 || before === now) return null;
+  const trim = ({ start }: WorkflowPlan["current"]) => ({
+    start,
+    end: new Date(Date.parse(start) + (days - 1) * day).toISOString().slice(0, 10),
+  });
+  return { before, now, days, previous: trim(plan.previous), current: trim(plan.current) };
+}
+
 export function continueWorkflow(previous: WorkflowPlan, instruction: string, profile: Profile): WorkflowPlan {
   const plan = validateWorkflowPlan(previous, profile);
   const text = normalize(instruction).replace(/[。!?！？]+$/u, "").trim();
@@ -274,6 +290,11 @@ export function continueWorkflow(previous: WorkflowPlan, instruction: string, pr
     plan.metric = next.name;
   } else if (/^(?:(?:和|与)去年同期(?:比较|对比)?|改为同比|比较去年同期)$/u.test(text)) {
     plan.previous = { start: priorYearDay(plan.current.start), end: priorYearDay(plan.current.end) };
+  } else if (/^(?:对齐天数|按相同天数比较|对齐周期天数)$/u.test(text)) {
+    const aligned = alignmentWindow(plan);
+    if (!aligned) throw new WorkflowIntentError("两个周期已经等长，无需调整。");
+    plan.previous = aligned.previous;
+    plan.current = aligned.current;
   } else if (periodCommand) {
     const expression = periodCommand[1];
     if (!/^[\d年月日号\s\/\-至到–—~～和及与、对比相于较本期基上:,，：]+$/u.test(expression) ||

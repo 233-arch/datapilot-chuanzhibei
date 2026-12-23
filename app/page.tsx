@@ -86,7 +86,7 @@ import { collectReportAnalyses, selectReportAnalyses, markdownReport } from "@/l
 import { previewCleaning } from "@/lib/quality-audit";
 import type { QualityChange } from "@/lib/data-engine";
 import { ActiveInsights } from "@/components/exploration/active-insights";
-import { PageNavigation, PageSwitcher, WorkspaceHome, NextPages, QuickTours } from "@/components/exploration/page-navigation";
+import { PageNavigation, PageSwitcher, WorkspaceHome, NextPages, QuickTours, TourNavigation } from "@/components/exploration/page-navigation";
 import { useWorkspaceNavigation } from "@/hooks/use-workspace-navigation";
 import { useRecentPages } from "@/hooks/use-recent-pages";
 import { workspacePages, stateFromPage, type WorkspacePage, type WorkspaceTab, type WorkspaceView } from "@/lib/workspace-navigation";
@@ -1545,7 +1545,7 @@ export default function Home() {
                   {tourTitle || pageInfo.title}
                 </h1>
                 <p>
-                  {receiptDemo ? "用合成票据练习核对差额、复验修正表和导出证据。" : analysisTour ? "独立样例，离开后自动清空练习内容。工作区的数据和设置保持不变。" : pageInfo.description}
+                  {receiptDemo ? "用合成票据核对差额、复验修正表。切换样例前请先导出需要保留的证据。" : analysisTour ? "独立样例，离开后自动清空练习内容。工作区的数据和设置保持不变。" : pageInfo.description}
                 </p>
               </div>
               {!analysisTour && currentPage !== "reconcile" && <button
@@ -1565,7 +1565,9 @@ export default function Home() {
               <button className="button subtle" onClick={() => void exportProject()}>导出项目备份</button>
               {saveMessage.includes("另一个标签页") ? <button className="button subtle" onClick={() => setRestoreAttempt(n => n + 1)}>载入另一页已保存版本</button> : <button className="button subtle" onClick={() => setSaveAttempt(n => n + 1)}><RotateCcw size={15} />重试</button>}
             </div>}
-            <PageSwitcher current={currentPage} onNavigate={navigatePage} />
+            {receiptDemo || analysisTour
+              ? <TourNavigation active={analysisTour ?? "receipt"} />
+              : <PageSwitcher current={currentPage} onNavigate={navigatePage} />}
             <PanelBoundary key={`${dataset.id}:${currentPage}`} onHome={() => navigatePage("overview")}>
             {!analysisTour && view !== "datasets" && currentPage !== "reconcile" && <div className="workspace-context">
             <button className="dataset-banner" aria-label="查看当前数据集" onClick={() => { setView("workspace"); setTab("preview"); }}>
@@ -1923,8 +1925,8 @@ export default function Home() {
                       onMetricsChange={(metrics) =>
                         setTools((previous) => ({ ...previous, metrics }))
                       }
-                      onInspect={(source, title) => {
-                        setEvidence({ title, dataset: source });
+                      onInspect={(source, title, description) => {
+                        setEvidence({ title, dataset: source, sourceRows: source.sourceRows, description });
                         setEvidenceFilter(null);
                         setDialog("evidence");
                       }}
@@ -1954,8 +1956,8 @@ export default function Home() {
                         setDictionary(next);
                         setToast("正在保存所选字段别名");
                       }}
-                      onInspect={(source, title) => {
-                        setEvidence({ title, dataset: source });
+                      onInspect={(source, title, description) => {
+                        setEvidence({ title, dataset: source, sourceRows: source.sourceRows, description });
                         setEvidenceFilter(null);
                         setDialog("evidence");
                       }}
@@ -2567,7 +2569,7 @@ export default function Home() {
         <Modal
           className="evidence-modal"
           title={evidence.title}
-          subtitle={evidence.sourceRow ? "核对业务规则对应的原始记录。" : "图表背后的每条记录，都可检查。"}
+          subtitle={evidence.sourceRow ? "核对业务规则对应的原始记录。" : "核对原始记录，按需搜索或导出明细。"}
           onClose={() => setDialog(null)}
         >
           <EvidenceView
@@ -2609,7 +2611,7 @@ export default function Home() {
                 return;
               }
               download(
-                `来源明细_${data.name}`,
+                `来源明细_${data.name.replace(/\.(csv|xlsx?|tsv)$/i, "")}.csv`,
                 toCSV(data),
                 "text/csv;charset=utf-8",
               );

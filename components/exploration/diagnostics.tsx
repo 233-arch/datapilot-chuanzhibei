@@ -11,11 +11,13 @@ import {
   type Plan,
   type FilterClause,
   filterDataset,
-  dateBucket,
   formatNumber,
   numeric,
 } from "@/lib/data-engine";
 import {
+  comparisonSource,
+  type PeriodSource,
+  type SourcePeriod,
   periodDefaults,
   ratioMetric,
   type ComparisonInput,
@@ -41,7 +43,7 @@ export function Diagnostics({
   dataset: Dataset;
   profile: Profile;
   filters: FilterClause[];
-  onInspect: (dataset: Dataset, title: string) => void;
+  onInspect: (dataset: PeriodSource, title: string, description: string) => void;
   onExport: (name: string, text: string) => void;
   state: DiagnosticState;
   onChange: (state: DiagnosticState) => void;
@@ -113,26 +115,16 @@ export function Diagnostics({
       return null;
     }
   }, [scope, top, bottom, ratioKind]);
-  function inspect(period: "current" | "previous" | "both", group?: string) {
-    const selected = scope.rows.filter((row) => {
-      const day = dateBucket(String(row[date] ?? ""), "day");
-      return (
-        (period === "both"
-          ? (day >= periods.current.start && day <= periods.current.end) ||
-            (day >= periods.previous.start && day <= periods.previous.end)
-          : day >= periods[period].start && day <= periods[period].end) &&
-        (!group || String(row[dimension] ?? "未填写") === group)
-      );
-    });
+  const comparable = !!result?.previousRows && !!result.currentRows;
+  function inspect(period: SourcePeriod, group?: string) {
+    const label = { current: "本期有效记录", previous: "基期有效记录", both: "两期有效记录",
+      invalidDate: "日期无效", invalidMetric: "两期指标无效" }[period];
     onInspect(
-      { ...dataset, rows: selected },
-      (group ? group + " · " : "") +
-        (period === "current"
-          ? "本期"
-          : period === "previous"
-            ? "基期"
-            : "两个周期") +
-        "来源记录",
+      comparisonSource(dataset, profile, input, period, group),
+      (group !== undefined ? group + " · " : "") + label,
+      period === "invalidDate" ? `筛选范围内「${date}」缺失或无效，不能划入任一周期。`
+        : period === "invalidMetric" ? `日期在两期内，但「${metric}」为空或无效，未参与合计。`
+        : `仅显示实际参与「${metric}」合计的记录。搜索不改变诊断结果。`,
     );
   }
   function factSource(f: Fact) {
@@ -146,7 +138,7 @@ export function Diagnostics({
     );
   }
   function exportComparison() {
-    if (!result) return;
+    if (!result || !comparable) return;
     onExport(
       "DataPilot_周期诊断.md",
       "# 周期诊断\n\n指标：" +
@@ -162,6 +154,7 @@ export function Diagnostics({
         " 至 " +
         periods.previous.end +
         "\n\n" +
+        `有效天数 / 日历天数：基期 ${result.coverage.previous.valid}/${result.coverage.previous.calendar} 天，本期 ${result.coverage.current.valid}/${result.coverage.current.calendar} 天。\n\n` +
         result.facts
           .map(
             (f) =>
@@ -183,9 +176,9 @@ export function Diagnostics({
               "|" +
               g.name.replace(/\|/g, "/").replace(/[\r\n]/g, " ") +
               "|" +
-              g.previous +
+              (g.missingPeriod === "previous" ? "无记录" : g.previous) +
               "|" +
-              g.current +
+              (g.missingPeriod === "current" ? "无记录" : g.current) +
               "|" +
               g.delta +
               "|",
@@ -370,6 +363,13 @@ export function Diagnostics({
                     ))}
                   </details>
                 )}
+                {(result.missingDates > 0 || result.excluded > 0) && <div className="period-exceptions">
+                  {result.missingDates > 0 && <button type="button" onClick={() => inspect("invalidDate")}>
+                    查看日期无效的 {result.missingDates} 条记录</button>}
+                  {result.excluded > 0 && <button type="button" onClick={() => inspect("invalidMetric")}>
+                    查看两期内指标无效的 {result.excluded} 条记录</button>}
+                </div>}
+                {comparable && <>
                 <DiagnosticCharts key={key} result={result} metric={metric} dimension={dimension}
                   current={periods.current} previous={periods.previous}
                   unit={profile.fields.find(f => f.name === metric)?.unit}
@@ -396,26 +396,16 @@ export function Diagnostics({
                       {result.groups.slice(0, 100).map((g) => (
                         <tr key={g.name}>
                           <td>{g.name}</td>
-                          <td>{formatNumber(g.previous)}</td>
-                          <td>{formatNumber(g.current)}</td>
+                          <td>{g.missingPeriod === "previous" ? "无记录" : formatNumber(g.previous)}</td>
+                          <td>{g.missingPeriod === "current" ? "无记录" : formatNumber(g.current)}</td>
                           <td className={g.delta < 0 ? "decline" : "increase"}>
                             {g.delta > 0 ? "+" : ""}
                             {formatNumber(g.delta)}
                           </td>
                           <td>
-                            <button
-                              className="text-button"
-                              onClick={() => inspect("previous", g.name)}
-                            >
-                              基期
-                            </button>{" "}
-                            /{" "}
-                            <button
-                              className="text-button"
-                              onClick={() => inspect("current", g.name)}
-                            >
-                              本期
-                            </button>
+                            {g.missingPeriod !== "previous" && <button className="text-button" onClick={() => inspect("previous", g.name)}>基期</button>}
+                            {!g.missingPeriod && " / "}
+                            {g.missingPeriod !== "current" && <button className="text-button" onClick={() => inspect("current", g.name)}>本期</button>}
                           </td>
                         </tr>
                       ))}
@@ -427,6 +417,7 @@ export function Diagnostics({
                   {result.excluded} 条。贡献按完整数据计算。
                 </small>
                 <EvidenceGuide facts={result.facts} onSource={factSource} />
+                </>}
               </>
             )}
           </>

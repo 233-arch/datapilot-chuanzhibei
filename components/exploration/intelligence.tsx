@@ -1,3 +1,4 @@
+import type { PeriodSource } from "@/lib/diagnostics";
 import { useMemo, useState } from "react";
 import { makeDemo, profileDataset } from "@/lib/data-engine";
 import { starterKnowledge } from "@/lib/knowledge";
@@ -32,7 +33,7 @@ export function IntelligenceWorkspace({
   tools: WorkspaceTools;
   onChange: (tools: Partial<WorkspaceTools>) => void;
   onRememberAliases: (additions: FieldAlias[]) => void;
-  onInspect: (source: Dataset, title: string) => void;
+  onInspect: (source: PeriodSource, title: string, description: string) => void;
   onExport: (name: string, text: string) => void;
   onOpenDiagnostic: (plan: WorkflowPlan) => void;
 }) {
@@ -43,7 +44,7 @@ export function IntelligenceWorkspace({
         <p>{tour === "analysis" ? "生成计划，确认后执行。展开执行记录，再从变化摘要回查数据。" : "按语义查找原文，比较两版工作日要求。点击条款可核对出处。"}</p>
       </div>
       <button className="button subtle" onClick={() => setAttempt(n => n + 1)}><RotateCcw size={16}/>重新体验</button>
-      <a href="#/overview" className="text-button">换个样例</a>
+      <a href="#/overview" className="text-button">返回首页</a>
     </section>
     <Practice key={attempt} tour={tour} onInspect={onInspect} onExport={onExport} />
   </div>;
@@ -74,7 +75,7 @@ export function IntelligenceWorkspace({
 // Keep practice inputs, plans and source documents out of the persisted workspace.
 function Practice({tour, onInspect, onExport}: {
   tour: "analysis" | "policy";
-  onInspect: (source: Dataset, title: string) => void;
+  onInspect: (source: PeriodSource, title: string, description: string) => void;
   onExport: (name: string, text: string) => void;
 }) {
   const [sample] = useState(makeDemo);
