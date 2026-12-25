@@ -1,5 +1,5 @@
 "use client";
-import { followUpLabels } from "@/lib/reconcile-follow-up";
+import { followUpFieldValues, followUpLabels, indexRevisions } from "@/lib/reconcile-follow-up";
 
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type Ref } from "react";
 import { ArchiveRestore, ArrowDownToLine, ChevronLeft, ChevronRight, CircleCheck, LoaderCircle, Plus, ScanLine, Search, Trash2, X } from "lucide-react";
@@ -17,7 +17,7 @@ import { openReconcileArchive, RECONCILE_ARCHIVE_NAME_LIMIT, saveReconcileArchiv
 import { exportReconcileRuleTemplate } from "@/lib/reconcile-rule-template";
 import { SourceRecord } from "./reconcile-source-record";
 import { findReconcilePolicies, ReconcilePolicyCitation, ReconcilePolicyPicker } from "./reconcile-policy";
-import { ReconcileFollowUp } from "./reconcile-follow-up";
+import { FollowUpFields, ReconcileFollowUp } from "./reconcile-follow-up";
 import { ReconcileArchives } from "./reconcile-archives";
 import { ReconcileRuleTemplate } from "./reconcile-rule-template";
 import { ReconcileOrderControl } from "./reconcile-order-control";
@@ -78,9 +78,9 @@ function PairCandidates({ ranking, fields, selected, disabled, onChoose }: {
   </div>;
 }
 
-function EvidenceRecords({ item, left, right, photo, plan, busy, onConfirm }: {
+function EvidenceRecords({ item, left, right, photo, plan, busy, revised, onConfirm }: {
   item: ReconcileItem; left: Dataset; right: Dataset; photo?: ConfirmedImage;
-  plan: ReconcilePlan; busy: boolean; onConfirm?: (pair: ManualReconcilePair) => void;
+  plan: ReconcilePlan; busy: boolean; revised?: boolean; onConfirm?: (pair: ManualReconcilePair) => void;
 }) {
   const [leftRow, setLeft] = useState<number | null>(null);
   const [rightRow, setRight] = useState<number | null>(null);
@@ -107,7 +107,7 @@ function EvidenceRecords({ item, left, right, photo, plan, busy, onConfirm }: {
         setRanking(null);
         if (leftRow !== null) setRight(null);
       } } : undefined} />
-      <SourceRecord title="对照表" dataset={right} rows={item.rightRows} jump={rightJump} choose={mayPair ? { row: rightRow, disabled: busy, select: setRight } : undefined} />
+      <SourceRecord title={revised ? "新版对照表" : "对照表"} dataset={right} rows={item.rightRows} jump={rightJump} choose={mayPair ? { row: rightRow, disabled: busy, select: setRight } : undefined} />
     </div>
     {mayPair && onConfirm && <section className="reconcile-manual-pair" aria-label="手工配对">
       <h4>确认两条记录的对应关系</h4>
@@ -298,7 +298,11 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
   const selectedIndex = report && selected ? report.items.indexOf(selected) : -1;
   const drafts = noteDrafts?.report === report ? noteDrafts.entries : undefined;
   const sampleNote = sampleIssue && review && notesByIndex.get(review.report.items.indexOf(sampleIssue));
-  const sampleRevision = sampleIssue && activeComparison?.result.items.find(item => item.key?.length === 1 && item.key[0] === "002");
+  const revisionFor = useMemo(() => indexRevisions(activeComparison?.result), [activeComparison?.result]);
+  const selectedRevision = revisionFor(selected);
+  const sampleRevision = revisionFor(sampleIssue);
+  const sampleAmount = sampleRevision && activeComparison && right
+    ? followUpFieldValues(sampleRevision, left, right, activeComparison.result, plan)[0] : undefined;
   const photo = review ? review.image : demo ? undefined : baselineImage ?? undefined;
   const archive = archiveCheckpoint?.revision === resultRevision ? archiveCheckpoint : null;
   const canUpdateArchive = !!archive && (archive.notes !== notes || archive.revisedTableId !== activeComparison?.result.updated.id || !!photo && !archive.hasPhoto);
@@ -541,6 +545,15 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
     }, file => toFile("DataPilot_对账核验.xlsx", file, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
   }
 
+  function showSampleEvidence(trigger: HTMLButtonElement) {
+    if (!sampleIssue) return;
+    setFilter("issues"); setQuery("002"); setPage(1);
+    evidenceTrigger.current = trigger;
+    setLastEvidencePosition(0);
+    setSelected(sampleIssue);
+    if (selected === sampleIssue) evidenceHeading.current?.focus();
+  }
+
   function selectEvidence(position: number, trigger: HTMLButtonElement | null = null) {
     const target = filtered[position];
     if (!target) return;
@@ -651,15 +664,10 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
       {sampleIssue && <section className="dp-case" aria-label="票据 002 核验进度">
         <div className="reconcile-example">
         <div><h3>核查票据 002 的金额差额</h3>
-          <p>用合成票据和登记表练习。打开原始记录，核对原图与 2026 版制度，再填写复核说明。</p></div>
+          <p>{sampleAmount ? `登记金额 ${show(sampleAmount.before)} → ${show(sampleAmount.after)} · 新版差额 ${sampleAmount.afterDelta ?? "待核对"}` :
+            "用合成票据和登记表练习。打开原始记录，核对原图与 2026 版制度，再填写复核说明。"}</p></div>
         <button type="button" className="button primary" disabled={!!busy}
-          onClick={event => {
-            setFilter("issues"); setQuery("002"); setPage(1);
-            evidenceTrigger.current = event.currentTarget;
-            setLastEvidencePosition(0);
-            setSelected(sampleIssue);
-            if (selected === sampleIssue) evidenceHeading.current?.focus();
-          }}>查看票据 002 <ChevronRight size={16} /></button>
+          onClick={event => showSampleEvidence(event.currentTarget)}>查看票据 002 <ChevronRight size={16} /></button>
       </div>
         <ol>
           <li><strong>01　原始证据</strong><span>票据 002 · 金额差异</span></li>
@@ -796,6 +804,12 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
         <span>{metric.label}</span><strong>{metric.count.toLocaleString()}</strong>
       </button>)}</div>
       <ReconcileFollowUp panelRef={revisionPanel} key={`${review?.checksum ?? "live"}:${resultRevision}`} left={left} right={right} plan={plan} prior={report}
+        preview={sampleAmount && sampleRevision && <div className="reconcile-revision-preview" role="status">
+          <strong>票据 002 · {followUpLabels[sampleRevision.status]}</strong>
+          <span>登记金额 {show(sampleAmount.before)} → <b>{show(sampleAmount.after)}</b></span>
+          {sampleAmount.afterDelta !== null && <span>差额 {sampleAmount.beforeDelta} → <b>{sampleAmount.afterDelta}</b></span>}
+          <button type="button" className="text-button" onClick={event => showSampleEvidence(event.currentTarget)}>查看前后对比 <ChevronRight size={16} /></button>
+        </div>}
         photo={photo} sample={!!review?.sample} disabled={!!busy} result={activeComparison?.result ?? null} restored={!!review?.followUp}
         onWorkbook={(file, accept) => setWorkbook({ file, sourceLabel: "新版对照表", accept })}
         onCompared={result => setCompared(current => ({ base: report, result, include: current?.base === report && current.include }))}
@@ -810,6 +824,7 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
           <button type="button" className="button subtle" disabled={!!busy || !checkedNotes} onClick={() => showResults("checked")}>已复核 {checkedNotes.toLocaleString()}</button>
         </div>
       </section>
+      {activeComparison && <p className="reconcile-hint reconcile-order-hint">筛选、排序和本表 CSV 沿用初版记录。已匹配的新版结果会同步显示在详情中。</p>}
       <div className="reconcile-filter"><label>查看结果<select ref={resultFilter} value={filter} onChange={event => showResults(event.target.value as ResultFilter)}>
         <option value="issues">需人工核对</option><option value="all">全部结果</option><option value="paired">{matchLabel}</option>
         {(unrecorded > 0 || filter === "unrecorded") && <option value="unrecorded">未记录复核（{unrecorded}）</option>}
@@ -821,16 +836,21 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
       </div>
       {sortField !== null && <p className="reconcile-hint reconcile-order-hint">按所选字段的差额幅度排序，无法计算差额的记录置于末尾。</p>}
       {!shown.length ? <p className="reconcile-hint" role="status">当前筛选下没有记录。</p> : <div className="reconcile-table-wrap" role="region" tabIndex={0} aria-label="对账结果表"><table>
-        <thead><tr><th scope="col">匹配键</th><th scope="col">结果</th><th scope="col">基准记录</th><th scope="col">对照记录</th>{sortField !== null && <th scope="col">所选差额</th>}<th scope="col">证据</th></tr></thead>
-        <tbody>{shown.map(({ item, index }, position) => <tr key={JSON.stringify([item.leftRows[0], item.rightRows[0]])}>
-          <td>{formatKey(item)}</td><td><span className={`reconcile-badge ${item.status === "same" ? "okay" : "review"}`}>{itemLabel(item)}</span>
+        <thead><tr><th scope="col">匹配键</th><th scope="col">结果</th><th scope="col">基准记录</th><th scope="col">{activeComparison ? "初版对照记录" : "对照记录"}</th>{sortField !== null && <th scope="col">{activeComparison ? "初版差额" : "所选差额"}</th>}<th scope="col">证据</th></tr></thead>
+        <tbody>{shown.map(({ item, index }, position) => {
+          const revision = revisionFor(item);
+          return <tr key={JSON.stringify([item.leftRows[0], item.rightRows[0]])}>
+          <td>{formatKey(item)}</td><td>{revision ? <>
+            <span className={`reconcile-badge ${revision.status === "resolved" ? "okay" : "review"}`}>{followUpLabels[revision.status]}</span>
+            <span className="reconcile-initial-label">初版 · {itemLabel(item)}</span>
+          </> : <span className={`reconcile-badge ${item.status === "same" ? "okay" : "review"}`}>{itemLabel(item)}</span>}
             {item.pairing === "manual" && <span className="reconcile-manual-tag">手工配对</span>}
             {notesByIndex.has(index) && <span className="reconcile-manual-tag">{reconcileNoteLabels[notesByIndex.get(index)!.status]}</span>}
             {drafts?.has(index) && <span className="reconcile-manual-tag reconcile-draft-tag">未保存的说明</span>}</td>
           <td>{item.leftRows.length === 1 ? `第 ${item.leftRows[0] + 1} 条` : `${item.leftRows.length} 条`}</td><td>{item.rightRows.length === 1 ? `第 ${item.rightRows[0] + 1} 条` : `${item.rightRows.length} 条`}</td>
           {sortField !== null && <td className="reconcile-delta-col">{item.fields[sortField]?.delta ?? "—"}</td>}
-          <td><button className="text-button" id={`reconcile-evidence-trigger-${index}`} aria-label={`查看 ${formatKey(item)} 的对账证据${item.pairing === "manual" ? ` · 手工配对 基准第 ${item.leftRows[0] + 1} 条` : ""}`} aria-expanded={selected === item} onClick={event => selectEvidence((currentPage - 1) * PAGE_SIZE + position, event.currentTarget)}>查看原始记录</button></td>
-        </tr>)}</tbody>
+          <td><button className="text-button" id={`reconcile-evidence-trigger-${index}`} aria-label={`查看 ${formatKey(item)} 的对账证据${item.pairing === "manual" ? ` · 手工配对 基准第 ${item.leftRows[0] + 1} 条` : ""}`} aria-expanded={selected === item} onClick={event => selectEvidence((currentPage - 1) * PAGE_SIZE + position, event.currentTarget)}>{revision ? "查看前后对比" : "查看原始记录"}</button></td>
+        </tr>;})}</tbody>
       </table></div>}
       <div className="reconcile-pages"><span>共 {filtered.length.toLocaleString()} 项 · 第 {currentPage} / {pages} 页</span><div className="reconcile-actions">
         {pages > 1 && <><button className="button subtle" disabled={currentPage === 1} onClick={() => { setPage(currentPage - 1); setSelected(null); }}>上一页</button><button className="button subtle" disabled={currentPage >= pages} onClick={() => { setPage(currentPage + 1); setSelected(null); }}>下一页</button></>}
@@ -838,7 +858,9 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
           onClick={() => exportResults(filtered.map(entry => entry.index))}><ArrowDownToLine size={16} />导出筛选结果 CSV</button>}
       </div></div>
       {selected && <div className="reconcile-evidence" role="region" aria-labelledby="reconcile-evidence-title" key={JSON.stringify([selected.leftRows[0], selected.rightRows[0], selected.status, selected.pairing])}>
-        <div className="reconcile-heading"><div><h3 ref={evidenceHeading} tabIndex={-1} id="reconcile-evidence-title">{formatKey(selected)} · 原始记录</h3><p>{itemLabel(selected)}{selected.pairing === "manual" ? " · 手工配对" : selected.status === "duplicate" ? "，请核对对应的原始记录。" : ""}</p></div>
+        <div className="reconcile-heading"><div><h3 ref={evidenceHeading} tabIndex={-1} id="reconcile-evidence-title">{formatKey(selected)} · {selectedRevision ? followUpLabels[selectedRevision.status] : "原始记录"}</h3>
+          {selectedRevision ? <p>初版{itemLabel(selected)} → 新版{itemLabel(selectedRevision.after[0])}</p> :
+            <p>{itemLabel(selected)}{selected.pairing === "manual" ? " · 手工配对" : selected.status === "duplicate" ? "，请核对对应的原始记录。" : ""}</p>}</div>
           <div className="reconcile-actions">{!review && selected.pairing === "manual" && <button className="button subtle" disabled={!!busy}
             onClick={() => changePair({ leftRow: selected.leftRows[0], rightRow: selected.rightRows[0] }, false)}>撤销手工配对</button>}
             <button className="icon-button" aria-label="关闭对账证据" onClick={closeEvidence}><X size={18} /></button>
@@ -851,6 +873,15 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
             <button type="button" className="button subtle" disabled={!!busy || !filtered[nextPosition]} onClick={() => selectEvidence(nextPosition)}>下一项<ChevronRight size={16} /></button>
           </div>
         </nav>}
+        {selectedRevision && activeComparison ? <>
+          <FollowUpFields item={selectedRevision} result={activeComparison.result} left={left} right={right} plan={plan} />
+          <EvidenceRecords key={activeComparison.result.updated.id} item={selectedRevision.after[0]} left={left}
+            right={activeComparison.result.updated} photo={photo} plan={plan} busy={!!busy} revised />
+          <details className="reconcile-follow-up-sources">
+            <summary>查看初版对照记录</summary>
+            <SourceRecord title="初版对照表" dataset={right} rows={selected.rightRows} />
+          </details>
+        </> : <>
         {!!selected.fields.length && <ul className="reconcile-differences">{selected.fields.map((field, i) => {
           const policy = plan.fields[i].policy;
           return <li key={i}>
@@ -863,6 +894,7 @@ export function Reconciliation({ dataset, library, documents, onReadPhoto, recei
         })}</ul>}
         <EvidenceRecords item={selected} left={left} right={right} photo={photo} plan={plan} busy={!!busy}
           onConfirm={review || summing ? undefined : pair => changePair(pair, true)} />
+        </>}
         {selected.status !== "same" && selectedIndex >= 0 && <ReviewNoteEditor entry={notesByIndex.get(selectedIndex)} draft={drafts?.get(selectedIndex)} busy={!!busy}
           hasNext={!!filtered[nextPosition]} onDraft={editNoteDraft} onChange={recordNote} onOpenExport={openReviewExport} />}
       </div>}

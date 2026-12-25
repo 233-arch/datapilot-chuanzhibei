@@ -17,6 +17,17 @@ export type FollowUpItem = {
 };
 export type FollowUpResult = { updated: Dataset; items: FollowUpItem[]; counts: Record<FollowUpStatus, number> };
 
+// A worker returns cloned records. Match the full key, never the original row position or object identity.
+export function indexRevisions(result: FollowUpResult | undefined) {
+  const byKey = new Map<string, FollowUpItem>();
+  for (const item of result?.items ?? []) {
+    if (item.key && item.before.length === 1 && item.after.length === 1 && item.status !== "ambiguous") {
+      byKey.set(JSON.stringify(item.key), item);
+    }
+  }
+  return (original: ReconcileItem | null | undefined) => original?.key ? byKey.get(JSON.stringify(original.key)) : undefined;
+}
+
 function collectRuns(before: ReconcileReport, after: ReconcileReport) {
   const byKey = new Map<string, Omit<FollowUpItem, "status">>();
   for (const [side, report] of [["before", before], ["after", after]] as const) {

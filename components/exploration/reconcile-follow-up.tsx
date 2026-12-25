@@ -6,10 +6,11 @@ import { backgroundTask } from "@/lib/background";
 import { validateImportFileSize, type Cell, type Dataset } from "@/lib/data-engine";
 import { followUpFieldValues, followUpLabels, followUpRunLabel, followUpSourceRows, type FollowUpItem, type FollowUpResult, type FollowUpStatus } from "@/lib/reconcile-follow-up";
 import type { ConfirmedImage } from "@/lib/image-table-evidence";
-import type { ReconcilePlan, ReconcileReport } from "@/lib/reconcile";
+import { reconciliationFieldLabel, type ReconcilePlan, type ReconcileReport } from "@/lib/reconcile";
 import { orderByReconcileDifference } from "@/lib/reconcile-order";
 import { SourceRecord } from "./reconcile-source-record";
 import { ReconcileOrderControl } from "./reconcile-order-control";
+import { ReconcilePolicyCitation } from "./reconcile-policy";
 
 const SAMPLE = "登记编号,登记金额,备注\n001,450.00,已登记\n002,320.50,已补正\n003,610.00,已登记\n004,90.00,待补凭证\n005,18.00,新增登记\n";
 const PAGE_SIZE = 10;
@@ -23,7 +24,37 @@ function RowReferences({ label, indexes }: { label: string; indexes: number[] })
   return <p>{label}第 {indexes.slice(0, 8).map(index => index + 1).join("、")} 条{indexes.length > 8 && `等 ${indexes.length.toLocaleString()} 条`}</p>;
 }
 
-export function ReconcileFollowUp({ panelRef, left, right, plan, prior, photo, sample, disabled, result, restored, onWorkbook, onCompared, onHandoff, onExport }: {
+export function FollowUpFields({ item, left, right, result, plan }: {
+  item: FollowUpItem; left: Dataset; right: Dataset; result: FollowUpResult; plan: ReconcilePlan;
+}) {
+  const sum = plan.mode === "sum";
+  return <ul className="follow-up-fields">{followUpFieldValues(item, left, right, result, plan).map((field, index) => {
+    const current = item.after[0]?.fields[index];
+    const policy = plan.fields[index].policy;
+    return <li key={index}>
+      <strong>{field.label}</strong>
+      <dl>
+        <div><dt>{sum ? "基准合计" : "基准值"}</dt><dd>{show(field.base)}</dd></div>
+        <div><dt>{sum ? "原对照合计" : "原对照值"}</dt><dd>{show(field.before)}</dd></div>
+        <div className={current?.status === "same" ? "is-verified" : ""}>
+          <dt>{sum ? "新版对照合计" : "新版对照值"}</dt><dd>{show(field.after)}</dd>
+        </div>
+      </dl>
+      <div className="follow-up-change">
+        {field.beforeDelta !== null && <span>原差额 {field.beforeDelta}</span>}
+        {field.beforeDelta !== null && field.afterDelta !== null && <span aria-hidden="true">→</span>}
+        {field.afterDelta !== null && <strong>新版差额 {field.afterDelta}</strong>}
+        {current && <span className={`reconcile-badge ${current.status === "same" ? "okay" : "review"}`}>{reconciliationFieldLabel(current)}</span>}
+      </div>
+      {current?.totals && !!(current.totals.invalidLeft || current.totals.invalidRight) &&
+        <p>无效记录 {current.totals.invalidLeft} 条基准 / {current.totals.invalidRight} 条新版对照</p>}
+      {policy && <details className="reconcile-result-policy"><summary>查看判定依据 · {policy.version} 版</summary><ReconcilePolicyCitation policy={policy} /></details>}
+    </li>;
+  })}</ul>;
+}
+
+export function ReconcileFollowUp({ panelRef, left, right, plan, prior, photo, sample, preview, disabled, result, restored, onWorkbook, onCompared, onHandoff, onExport }: {
+  preview?: React.ReactNode;
   panelRef: React.RefObject<HTMLDetailsElement | null>;
   left: Dataset;
   right: Dataset;
@@ -135,6 +166,7 @@ export function ReconcileFollowUp({ panelRef, left, right, plan, prior, photo, s
             <ArrowDownToLine size={16} />导出复验 CSV
           </button>
         </div></div>
+      {preview}
       {result.items.length ? <>
         <ul className="follow-up-counts" aria-label="复验概况">
           {Object.entries(result.counts).map(([key, count]) => count > 0 && <li key={key}>
@@ -189,16 +221,7 @@ export function ReconcileFollowUp({ panelRef, left, right, plan, prior, photo, s
           <RowReferences label="原对照表" indexes={sources.initial} />
           <RowReferences label="新版对照表" indexes={sources.revision} />
           {selected.status === "ambiguous" ? <p>请按原始行号核对这些记录。新版从头匹配，手工配对需重新确认。</p>
-            : <ul className="follow-up-fields">{followUpFieldValues(selected, left, right, result, plan).map((field, index) => <li key={index}>
-              <strong>{field.label}</strong>
-              <dl>
-                <div><dt>{summing ? "基准合计" : "基准值"}</dt><dd>{show(field.base)}</dd></div>
-                <div><dt>{summing ? "原对照合计" : "原对照值"}</dt><dd>{show(field.before)}</dd></div>
-                <div><dt>{summing ? "新版对照合计" : "新版对照值"}</dt><dd>{show(field.after)}</dd></div>
-              </dl>
-              {(field.beforeDelta !== null || field.afterDelta !== null) &&
-                <p>原差额 {show(field.beforeDelta)} · 新版差额 {show(field.afterDelta)}</p>}
-            </li>)}</ul>}
+            : <FollowUpFields item={selected} left={left} right={right} result={result} plan={plan} />}
           <details className="reconcile-follow-up-sources">
             <summary>查看三份原始记录</summary>
             <div className="reconcile-sources">

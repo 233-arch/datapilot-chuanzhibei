@@ -195,11 +195,26 @@
   font-size: 14px;
 }
 .follow-up-counts strong { font-size: 17px; font-variant-numeric: tabular-nums; }
-.follow-up-fields { margin: 8px 0 0; padding: 0; }
-.follow-up-fields li { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); }
+.reconcile-initial-label { display: block; font-size: 14px; color: var(--muted); margin-top: 3px; }
+.reconcile-revision-preview, .follow-up-change {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.reconcile-revision-preview {
+  padding: 10px 14px; margin-bottom: 14px; border-radius: 9px;
+  background: var(--white); border: 1px solid var(--line); font-size: 16px;
+}
+.reconcile-revision-preview .text-button { margin-left: auto; }
+.follow-up-fields { display: grid; gap: 8px; margin: 8px 0 14px; padding: 0; list-style: none; }
+.follow-up-fields li { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); overflow-wrap: anywhere; }
 .follow-up-fields dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 7px 0; }
 .follow-up-fields dt { color: var(--muted); font-size: 14px; }
-.follow-up-fields dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.follow-up-fields dl > div { border-radius: 7px; padding: 7px clamp(2px, 1vw, 12px); background: var(--surface-soft); }
+.follow-up-fields dd { margin: 2px 0 0; font-size: clamp(16px, 1.5vw, 21px); font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.follow-up-fields dl > .is-verified { background: #e1f3ea; }
+.follow-up-fields .is-verified :is(dt, dd) { color: #136247; }
+.follow-up-fields .reconcile-result-policy { margin-top: 8px; }
+.follow-up-change:empty { display: none; }
 .reconcile-follow-up-sources { margin-top: 10px; }
 .reconcile-follow-up-sources .reconcile-sources { grid-template-columns: repeat(auto-fit, minmax(min(100%, 216px), 1fr)); }
 .reconcile-review-status {

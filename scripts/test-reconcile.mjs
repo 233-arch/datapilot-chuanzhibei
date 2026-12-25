@@ -20,7 +20,7 @@ const { parseCSV } = await load("data-engine");
 const { importSheet } = await load("import-sheet");
 const { makeReconcileDemo, reconcileTables, previewReconcilePair, rankReconcileCandidates, suggestReconcileKeys, reconciliationCsv, reconciliationMarkdown, readMonetaryTolerance, carryReconcileNotes } = await load("reconcile");
 const { createReconcileReview, inspectReconcileReview } = await load("reconcile-review");
-const { verifyReplacement, followUpFieldValues, followUpCsv } = await load("reconcile-follow-up");
+const { verifyReplacement, followUpFieldValues, followUpCsv, indexRevisions } = await load("reconcile-follow-up");
 const { reconciliationReportHtml } = await load("reconcile-report");
 const { exportReconcileRuleTemplate, readReconcileRuleTemplate, resolveReconcileRuleTemplate } = await load("reconcile-rule-template");
 const { orderByReconcileDifference } = await load("reconcile-order");
@@ -317,6 +317,23 @@ test("the built-in receipt walkthrough opens with the original synthetic receipt
   assert.equal(readMonetaryTolerance(review.plan.fields[0].policy.quote).value, "5");
   assert.equal(review.plan.fields[0].policy.version, "2026");
   assert.deepEqual(Buffer.from(await review.image.file.arrayBuffer()), readFileSync("public/image-table-sample.png"));
+});
+
+test("receipt evidence follows the replacement key and preserves the original amount", async () => {
+  const { left, right, plan, report } = await inspectReconcileReview(new File([readFileSync("public/receipt-review-example.json")], "复核.json"));
+  const original = report.items.find(item => item.key?.[0] === "002");
+  const lookup = text => structuredClone(verifyReplacement(left, report, plan, parseCSV("登记编号,登记金额\n" + text)));
+  const result = lookup("002,320.50\n001,450");
+  const match = indexRevisions(result)(original);
+  assert.equal(match.status, "resolved");
+  assert.deepEqual(match.after[0].rightRows, [0]);
+  assert.deepEqual(followUpFieldValues(match, left, right, result, plan)[0], {
+    label: "金额 ↔ 登记金额", base: "320.50", before: "300.50", after: "320.50", beforeDelta: "-20", afterDelta: "0",
+  });
+  assert.equal(indexRevisions(lookup("002,310.50"))(original).after[0].fields[0].delta, "-10");
+  assert.equal(indexRevisions(lookup("002,320.50\n002,300.50"))(original), undefined);
+  assert.equal(indexRevisions(lookup("001,450"))(original).after[0].status, "leftOnly");
+  assert.equal(original.fields[0].delta, "-20");
 });
 
 test("follow-up distinguishes resolved, persistent, new and vanished keys with the original rules", () => {
